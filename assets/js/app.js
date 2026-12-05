@@ -114,6 +114,23 @@ async function appendImageGenerationNotice(body,prompt){
  }catch(error){frame.textContent=error?.name==="AbortError"?"Image generation stopped.":"Could not generate image: "+String(error?.message||error);status.textContent="Check that the Worker is deployed, its AI binding is enabled, and its URL is correct.";console.warn("Cloudflare image generation failed",error);}
 }
 
+
+async function testImageWorker(){
+ const input=$("#image-worker-url"),label=$("#image-worker-status"),button=$("#test-image-worker");
+ const endpoint=(input?.value||"").trim();
+ if(!endpoint){label.textContent="Paste your deployed Worker URL first.";return;}
+ let url;try{url=new URL(endpoint);if(url.protocol!=="https:")throw new Error("HTTPS is required.");}catch(error){label.textContent="Enter a valid HTTPS Worker URL.";return;}
+ localStorage.setItem("smartExamImageWorkerUrl",url.href.replace(/\\/$/,""));
+ button.disabled=true;button.textContent="Testing…";label.textContent="Checking Worker health…";
+ try{
+  const response=await fetch(url.href.replace(/\\/$/,"")+"/health",{method:"GET",cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||("HTTP "+response.status));
+  label.textContent="Connected · "+(data.model||"Worker is responding");
+ }catch(error){label.textContent="Connection failed · "+String(error?.message||error).slice(0,120);}
+ finally{button.disabled=false;button.textContent="Test image service";}
+}
+
 async function sendMessage(q){
  if(busy)return;
  if(!engine&&engineMode!=="ollama"){addMessage("assistant","Connect to local Ollama first, or deliberately choose the optional browser model.");return;}
@@ -148,5 +165,5 @@ async function sendMessage(q){
   busy=false;activeController=null;$("#send-btn").disabled=false;$("#stop-btn").hidden=true;$("#chat-input").focus();
  }
 }
-$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
+$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
 const imageWorkerInput=document.querySelector("#image-worker-url");if(imageWorkerInput){imageWorkerInput.value=localStorage.getItem("smartExamImageWorkerUrl")||"";imageWorkerInput.addEventListener("change",()=>localStorage.setItem("smartExamImageWorkerUrl",imageWorkerInput.value.trim()));}
