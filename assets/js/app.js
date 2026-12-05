@@ -131,6 +131,72 @@ async function testImageWorker(){
  finally{button.disabled=false;button.textContent="Test image service";}
 }
 
+let speechRecognition=null,voiceListening=false;
+function setVoiceStatus(message){
+ const el=$("#composer-status");
+ if(el)el.textContent=message;
+}
+function toggleVoiceInput(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const button=$("#voice-input-btn"),input=$("#chat-input");
+ if(!SpeechRecognition){
+  setVoiceStatus("Voice input is not supported in this browser. Try Microsoft Edge or Google Chrome.");
+  return;
+ }
+ if(voiceListening){
+  speechRecognition?.stop();
+  return;
+ }
+ const recognition=new SpeechRecognition();
+ speechRecognition=recognition;
+ recognition.lang="en-IN";
+ recognition.continuous=true;
+ recognition.interimResults=true;
+ recognition.maxAlternatives=1;
+ const startingText=input.value.trim();
+ let finalTranscript="";
+ recognition.onstart=()=>{
+  voiceListening=true;
+  button.classList.add("listening");
+  button.textContent="■";
+  button.setAttribute("aria-label","Stop voice input");
+  button.title="Stop voice input";
+  setVoiceStatus("Listening… speak your question");
+ };
+ recognition.onresult=(event)=>{
+  let interim="";
+  for(let i=0;i<event.results.length;i++){
+   const transcript=event.results[i][0]?.transcript||"";
+   if(event.results[i].isFinal)finalTranscript+=transcript+" ";
+   else interim+=transcript;
+  }
+  input.value=[startingText,finalTranscript.trim(),interim.trim()].filter(Boolean).join(" ");
+  input.style.height="auto";
+  input.style.height=Math.min(input.scrollHeight,160)+"px";
+ };
+ recognition.onerror=(event)=>{
+  const messages={
+   "not-allowed":"Microphone permission blocked. Allow microphone access for this site.",
+   "service-not-allowed":"Browser speech service is unavailable.",
+   "no-speech":"No speech detected. Tap the mic and try again.",
+   "audio-capture":"No microphone was detected."
+  };
+  setVoiceStatus(messages[event.error]||("Voice input error: "+event.error));
+ };
+ recognition.onend=()=>{
+  voiceListening=false;
+  button.classList.remove("listening");
+  button.textContent="🎤";
+  button.setAttribute("aria-label","Start voice input");
+  button.title="Speak your question";
+  if(input.value.trim())setVoiceStatus("Speech added to your message · Review and press Send");
+  else setVoiceStatus("Voice input stopped");
+  speechRecognition=null;
+ };
+ try{recognition.start();}
+ catch(error){setVoiceStatus("Could not start microphone. Please try again.");}
+}
+
 async function sendMessage(q){
  if(busy)return;
  if(!engine&&engineMode!=="ollama"){addMessage("assistant","Connect to local Ollama first, or deliberately choose the optional browser model.");return;}
@@ -165,5 +231,5 @@ async function sendMessage(q){
   busy=false;activeController=null;$("#send-btn").disabled=false;$("#stop-btn").hidden=true;$("#chat-input").focus();
  }
 }
-$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
+$("#voice-input-btn").addEventListener("click",toggleVoiceInput);$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();if(voiceListening)speechRecognition?.stop();const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
 const imageWorkerInput=document.querySelector("#image-worker-url");if(imageWorkerInput){imageWorkerInput.value=localStorage.getItem("smartExamImageWorkerUrl")||"";imageWorkerInput.addEventListener("change",()=>localStorage.setItem("smartExamImageWorkerUrl",imageWorkerInput.value.trim()));}
