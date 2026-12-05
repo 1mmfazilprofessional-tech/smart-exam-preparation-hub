@@ -73,3 +73,5 @@ body{background:radial-gradient(ellipse at 78% 8%,#e5f2ff 0,transparent 32%),rad
 .composer:focus-within{border-color:#8db9dd;box-shadow:0 0 0 3px #2878d714,0 8px 30px #1c38540d}
 .study-action{background:#fff}
 @media(max-width:760px){.message-content{font-size:13px}.message-content h1{font-size:22px}.message-content h2{font-size:19px}}
+
+.worker-test-row{display:flex;align-items:center;gap:9px;min-width:190px}.worker-test-row span{font-size:9px;color:#718096;line-height:1.4}@media(max-width:760px){.worker-test-row{padding-left:48px;flex-wrap:wrap}}
