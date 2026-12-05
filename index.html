@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1424">
+  <meta name="description" content="Smart Exam Preparation AI — an interactive workspace for understanding concepts, preparing exam answers, practicing quizzes, and planning revision.">
+  <title>Smart Exam Preparation AI | Fazil Labs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Smart Exam Preparation AI home">
+        <span class="brand-mark">S<span>+</span></span>
+        <span><strong>SMART PREP</strong><small>ACADEMIC INTELLIGENCE</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-view="assistant"><span>✳</span> AI Study Assistant</button>
+        <button class="nav-item" data-view="exam"><span>▤</span> Exam Answer Builder</button>
+        <button class="nav-item" data-view="quiz"><span>◈</span> Knowledge Check</button>
+        <button class="nav-item" data-view="flashcards"><span>▣</span> Flashcards</button>
+        <button class="nav-item" data-view="planner"><span>⌁</span> Study Planner</button>
+        <button class="nav-item" data-view="visualizer"><span>⌘</span> Concept Visualizer</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="offline-card"><span class="status-dot"></span><div><strong>Local learning engine</strong><small>Works without API keys</small></div></div>
+        <div class="profile"><div class="profile-avatar">MF</div><div><strong>Study Workspace</strong><small>Personal learning mode</small></div></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><div class="eyebrow">YOUR PERSONAL LEARNING WORKSPACE</div><h1 id="page-title">Learn beyond the syllabus<span>.</span></h1><p id="page-subtitle">Build understanding. Practice with purpose. Walk into exams prepared.</p></div>
+        <div class="top-actions"><span class="date-chip" id="today-label">STUDY MODE</span><button class="icon-button" id="focus-toggle" title="Toggle focus mode" aria-label="Toggle focus mode">◐</button></div>
+      </header>
+
+      <section class="hero-strip">
+        <div><span class="hero-kicker">SMARTER STUDY STARTS HERE</span><h2>Turn difficult topics into <em>clear understanding.</em></h2><p>Ask a question, build an exam answer, or test what you know. Your progress stays in this browser.</p></div>
+        <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring ring-a"></div><div class="orbit-ring ring-b"></div><div class="orbit-core">S<span>+</span></div><i class="orbit-node node-a"></i><i class="orbit-node node-b"></i><i class="orbit-node node-c"></i></div>
+      </section>
+
+      <section class="metrics-grid" aria-label="Study overview">
+        <article class="metric-card"><span class="metric-icon">◷</span><span class="metric-label">STUDY SESSIONS</span><strong id="metric-sessions">0</strong><small>Sessions in this browser</small></article>
+        <article class="metric-card"><span class="metric-icon">✧</span><span class="metric-label">QUESTIONS EXPLORED</span><strong id="metric-questions">0</strong><small>Concepts you have explored</small></article>
+        <article class="metric-card"><span class="metric-icon">◎</span><span class="metric-label">QUIZ ACCURACY</span><strong id="metric-accuracy">—</strong><small>Based on completed quizzes</small></article>
+        <article class="metric-card"><span class="metric-icon">⌁</span><span class="metric-label">LEARNING STREAK</span><strong id="metric-streak">0 days</strong><small>Active study days</small></article>
+      </section>
+
+      <section class="content-grid">
+        <div class="primary-panel">
+          <div class="panel-heading"><div><span class="section-kicker">INTERACTIVE LEARNING</span><h3 id="panel-title">AI Study Assistant</h3><p id="panel-description">Explore a concept with structured explanations and practical examples.</p></div><span class="engine-tag"><span class="status-dot"></span> LOCAL ENGINE</span></div>
+          <div id="view-container">
+            <div class="chat-toolbar"><span>CONVERSATION</span><button id="clear-chat" class="text-button">Clear conversation ↗</button></div>
+            <div id="chat-messages" class="chat-messages" aria-live="polite"><div class="assistant-message"><div class="assistant-avatar">S</div><div class="message-bubble"><span class="message-label">SMART PREP ASSISTANT</span><p>Welcome. Tell me what you're studying, or choose a suggested prompt below. I'll organize the response into definitions, key points, examples, and exam tips.</p><div class="welcome-chips"><button class="prompt-chip">Explain DBMS normalization</button><button class="prompt-chip">What is an operating system?</button><button class="prompt-chip">Explain the OSI model</button></div></div></div></div>
+            <form id="chat-form" class="composer"><textarea id="chat-input" rows="1" maxlength="1200" placeholder="Ask a concept, topic, or exam question…" aria-label="Your question"></textarea><button class="send-button" type="submit" aria-label="Send question">↑</button><div class="composer-hint">Enter to send · Shift + Enter for a new line · Local knowledge engine</div></form>
+          </div>
+        </div>
+        <aside class="right-rail">
+          <article class="rail-card"><div class="rail-title"><span class="section-kicker">QUICK ACCESS</span><span>↗</span></div><h3>Choose your next move</h3><button class="quick-action" data-go="exam"><span class="quick-icon">▤</span><span><strong>Build an exam answer</strong><small>Structure a topic for marks</small></span><b>→</b></button><button class="quick-action" data-go="quiz"><span class="quick-icon">◈</span><span><strong>Test your knowledge</strong><small>Practice with instant feedback</small></span><b>→</b></button><button class="quick-action" data-go="flashcards"><span class="quick-icon">▣</span><span><strong>Revise with flashcards</strong><small>Recall important concepts</small></span><b>→</b></button></article>
+          <article class="rail-card tip-card"><span class="section-kicker">STUDY PRINCIPLE</span><div class="tip-symbol">“</div><p id="study-tip">Understanding is stronger than memorization. Explain a concept in your own words, then test yourself without looking.</p><small>THE SMART PREP METHOD</small></article>
+          <article class="rail-card"><span class="section-kicker">ENGINE CAPABILITIES</span><div class="capability"><span class="cap-dot"></span> Structured explanations</div><div class="capability"><span class="cap-dot"></span> Exam-focused formatting</div><div class="capability"><span class="cap-dot"></span> Interactive practice</div><div class="capability"><span class="cap-dot"></span> Browser-based progress</div></article>
+        </aside>
+      </section>
+      <footer class="footer"><span>SMART PREPARATION AI</span><span>Designed & built by Mohamed Fazil · <span id="year"></span></span></footer>
+    </main>
+  </div>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
