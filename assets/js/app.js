@@ -131,7 +131,7 @@ async function testImageWorker(){
  finally{button.disabled=false;button.textContent="Test image service";}
 }
 
-let speechRecognition=null,voiceListening=false;
+let speechRecognition=null,voiceListening=false,pendingVoiceSubmit=false;
 function setVoiceStatus(message){
  const el=$("#composer-status");
  if(el)el.textContent=message;
@@ -165,6 +165,7 @@ function toggleVoiceInput(){
  };
  recognition.onresult=(event)=>{
   let interim="";
+  finalTranscript="";
   for(let i=0;i<event.results.length;i++){
    const transcript=event.results[i][0]?.transcript||"";
    if(event.results[i].isFinal)finalTranscript+=transcript+" ";
@@ -192,6 +193,7 @@ function toggleVoiceInput(){
   if(input.value.trim())setVoiceStatus("Speech added to your message · Review and press Send");
   else setVoiceStatus("Voice input stopped");
   speechRecognition=null;
+  if(pendingVoiceSubmit){pendingVoiceSubmit=false;$("#chat-form").requestSubmit();}
  };
  try{recognition.start();}
  catch(error){setVoiceStatus("Could not start microphone. Please try again.");}
@@ -231,5 +233,5 @@ async function sendMessage(q){
   busy=false;activeController=null;$("#send-btn").disabled=false;$("#stop-btn").hidden=true;$("#chat-input").focus();
  }
 }
-$("#voice-input-btn").addEventListener("click",toggleVoiceInput);$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();if(voiceListening)speechRecognition?.stop();const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
+$("#voice-input-btn").addEventListener("click",toggleVoiceInput);$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();if(voiceListening){pendingVoiceSubmit=true;speechRecognition?.stop();return;}const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
 const imageWorkerInput=document.querySelector("#image-worker-url");if(imageWorkerInput){imageWorkerInput.value=localStorage.getItem("smartExamImageWorkerUrl")||"";imageWorkerInput.addEventListener("change",()=>localStorage.setItem("smartExamImageWorkerUrl",imageWorkerInput.value.trim()));}
