@@ -258,7 +258,7 @@ async function extractPendingFiles(){
   $("#attachment-status").textContent="Reading "+file.name+"…";
   const item=await extractUpload(file);
   if(!item.text.trim())parts.push("[Attachment: "+item.name+"] No selectable text was extracted. "+(item.ocr?"The image OCR could not read clear text.":"This may be a scanned PDF; upload page images or a text-based PDF."));
-  else parts.push("[Attachment: "+item.name+(item.ocr+" · OCR text extracted")+"]\n"+item.text);
+  else parts.push("[Attachment: "+item.name+(item.ocr?" · OCR text extracted":"")+"]\n"+item.text);
  }
  pendingFiles=[];updateAttachmentList();
  return "\n\n--- ATTACHED FILE CONTENT ---\n"+parts.join("\n\n")+"\n--- END ATTACHED FILE CONTENT ---";
