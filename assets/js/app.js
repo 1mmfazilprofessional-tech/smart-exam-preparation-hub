@@ -120,10 +120,10 @@ async function testImageWorker(){
  const endpoint=(input?.value||"").trim();
  if(!endpoint){label.textContent="Paste your deployed Worker URL first.";return;}
  let url;try{url=new URL(endpoint);if(url.protocol!=="https:")throw new Error("HTTPS is required.");}catch(error){label.textContent="Enter a valid HTTPS Worker URL.";return;}
- localStorage.setItem("smartExamImageWorkerUrl",url.href.replace(/\\/$/,""));
+ localStorage.setItem("smartExamImageWorkerUrl",url.origin);
  button.disabled=true;button.textContent="Testing…";label.textContent="Checking Worker health…";
  try{
-  const response=await fetch(url.href.replace(/\\/$/,"")+"/health",{method:"GET",cache:"no-store"});
+  const response=await fetch(url.origin+"/health",{method:"GET",cache:"no-store"});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||("HTTP "+response.status));
   label.textContent="Connected · "+(data.model||"Worker is responding");
