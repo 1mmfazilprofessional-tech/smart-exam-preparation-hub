@@ -1,7 +1,7 @@
 const MODEL_ID="Llama-3.2-3B-Instruct-q4f16_1-MLC";
 const $=s=>document.querySelector(s);
 let engine=null,engineMode=null,loading=false,busy=false,activeController=null,history=[],threads=JSON.parse(localStorage.getItem("smartExamPrepThreads")||"[]"),activeId=null;
-const systemBase="You are Smart Exam Preparation AI, a rigorous academic and general-purpose assistant. Understand the full request before answering. Solve difficult programming, mathematics, engineering, science, reasoning, writing and design tasks. For code tasks, state assumptions, select compatible versions, provide complete runnable files and setup commands, validate inputs, handle errors, consider security and edge cases, and include realistic tests and expected outputs. Never claim code was executed or verified unless it actually was. For security tasks, use safe defaults, explain threats and mitigations, and never expose secrets. For academic answers, match the requested mark allocation and syllabus level. For numerical work, show formulas, substitutions, units and a check. Use Mermaid blocks for useful diagrams and chart-labelled JSON blocks for useful graphs. Do not invent facts, citations, APIs or test results; state uncertainty and distinguish facts from assumptions. Give a direct answer first, then structured detail and a concise recap.";
+const systemBase="You are Smart Exam Preparation AI, a rigorous academic and general-purpose assistant. Understand the full request before answering. Solve difficult programming, mathematics, engineering, science, reasoning, writing and design tasks. For code tasks, state assumptions, select compatible versions, provide complete runnable files and setup commands, validate inputs, handle errors, consider security and edge cases, and include realistic tests and expected outputs. Never claim code was executed or verified unless it actually was. For security tasks, use safe defaults, explain threats and mitigations, and never expose secrets. For academic answers, match the requested mark allocation and syllabus level. For numerical work, show formulas, substitutions, units and a check. Use Mermaid blocks for useful diagrams and chart-labelled JSON blocks for useful graphs. Do not invent facts, citations, APIs or test results; state uncertainty and distinguish facts from assumptions. Give a direct answer first, then structured detail and a concise recap. VISUAL TEACHING: When explaining a process, algorithm, architecture, workflow, lifecycle, decision path, network, database relationship or comparison, include a clear Mermaid diagram whenever it materially improves understanding. Prefer professional Mermaid flowcharts with meaningful labels, directional arrows and grouped subgraphs where useful. Use fenced ```mermaid blocks with valid Mermaid syntax; do not substitute ASCII art when a rendered diagram is possible. For charts, use a fenced ```chart block containing valid JSON with type, labels and datasets. Explain the visual briefly before or after it. Match complexity to the learner level. Never claim to have attached, generated or searched for an image unless the interface actually did so.";
 function status(a,b,p){$("#model-status").textContent=a;$("#side-model-status").textContent=a;$("#model-detail").textContent=b||"";$("#side-model-detail").textContent=b||"";if(p!==undefined)$("#model-progress").style.width=Math.max(0,Math.min(100,p))+"%";}
 async function loadModel(){
  if(engine||engineMode==="ollama"||loading)return;
@@ -36,13 +36,69 @@ async function loadBrowserModel(){
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function inlineMD(s){return s.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,'<img alt="$1" src="$2" loading="lazy">').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/_(.+?)_/g,"<em>$1</em>").replace(/`([^`]+)`/g,"<code>$1</code>");}
 function markdown(src){const code=[];let s=escapeHTML(src).replace(/```([\w+-]*)\n([\s\S]*?)```/g,(_,lang,c)=>{code.push('<pre data-code-lang="'+lang+'"><code>'+c.replace(/\n$/,"")+'</code></pre>');return "§CODE"+(code.length-1)+"§";});s=s.replace(/^\|(.+)\|\s*\n\|[\s:|-]+\|\s*\n((?:\|.*\|\s*\n?)*)/gm,(m,h,rows)=>{const cells=x=>x.split("|").slice(1,-1).map(v=>v.trim());return "<table><thead><tr>"+cells(h).map(v=>"<th>"+inlineMD(v)+"</th>").join("")+"</tr></thead><tbody>"+rows.trim().split("\n").map(r=>"<tr>"+cells(r).map(v=>"<td>"+inlineMD(v)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";});const lines=s.split("\n"),out=[];let para=[],list=null;const flush=()=>{if(para.length){out.push("<p>"+para.map(inlineMD).join("<br>")+"</p>");para=[];}},endList=()=>{if(list){out.push("</"+list+">");list=null;}};for(const line of lines){let m;if((m=line.match(/^\s*([-*+] |\d+\. )(.*)$/))){flush();const tag=/^\s*\d+\./.test(line)?"ol":"ul";if(list!==tag){endList();list=tag;out.push("<"+tag+">");}out.push("<li>"+inlineMD(m[2])+"</li>");}else if((m=line.match(/^(#{1,4})\s+(.+)$/))){flush();endList();const n=m[1].length;out.push("<h"+n+">"+inlineMD(m[2])+"</h"+n+">");}else if(/^&gt;\s?/.test(line)){flush();endList();out.push("<blockquote>"+inlineMD(line.replace(/^&gt;\s?/,""))+"</blockquote>");}else if(!line.trim()){flush();endList();}else{endList();para.push(line);}}flush();endList();return out.join("").replace(/§CODE(\d+)§/g,(_,i)=>code[Number(i)]);}
-async function renderVisuals(root){for(const pre of [...root.querySelectorAll("pre[data-code-lang]")]){const lang=pre.dataset.codeLang,source=pre.querySelector("code")?.textContent||"";if(lang==="mermaid"){try{const {default:mermaid}=await import("https://esm.sh/mermaid@11");mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"neutral"});const result=await mermaid.render("diagram"+Date.now()+Math.random().toString(36).slice(2),source);const box=document.createElement("div");box.className="rendered-diagram";box.innerHTML=result.svg;pre.replaceWith(box);}catch(e){console.warn("Diagram render failed",e);}}else if(lang==="chart"){try{const cfg=JSON.parse(source);const {Chart}=await import("https://esm.sh/chart.js/auto");const wrap=document.createElement("div");wrap.className="rendered-chart";const canvas=document.createElement("canvas");wrap.append(canvas);pre.replaceWith(wrap);new Chart(canvas,{type:cfg.type||"bar",data:{labels:cfg.labels||[],datasets:cfg.datasets||[]},options:{responsive:true,maintainAspectRatio:true}});}catch(e){console.warn("Chart render failed",e);}}}}
+async function renderVisuals(root){for(const pre of [...root.querySelectorAll("pre[data-code-lang]")]){const lang=pre.dataset.codeLang,source=pre.querySelector("code")?.textContent||"";if(lang==="mermaid"){try{const {default:mermaid}=await import("https://esm.sh/mermaid@11");mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"base",themeVariables:{fontFamily:"DM Sans, Arial, sans-serif",primaryColor:"#eaf4ff",primaryTextColor:"#18324b",primaryBorderColor:"#2878d7",lineColor:"#438acb",secondaryColor:"#f2f7fc",tertiaryColor:"#ffffff",clusterBkg:"#f4f8fd",clusterBorder:"#9fc7e8",edgeLabelBackground:"#ffffff"},flowchart:{curve:"basis",htmlLabels:true,useMaxWidth:true},sequence:{showSequenceNumbers:true}});const result=await mermaid.render("diagram"+Date.now()+Math.random().toString(36).slice(2),source);const box=document.createElement("div");box.className="rendered-diagram";box.innerHTML=result.svg;pre.replaceWith(box);}catch(e){console.warn("Diagram render failed",e);}}else if(lang==="chart"){try{const cfg=JSON.parse(source);const {Chart}=await import("https://esm.sh/chart.js/auto");const wrap=document.createElement("div");wrap.className="rendered-chart";const canvas=document.createElement("canvas");wrap.append(canvas);pre.replaceWith(wrap);new Chart(canvas,{type:cfg.type||"bar",data:{labels:cfg.labels||[],datasets:cfg.datasets||[]},options:{responsive:true,maintainAspectRatio:true}});}catch(e){console.warn("Chart render failed",e);}}}}
 function addMessage(role,text,render=true){const row=document.createElement("article");row.className="message"+(role==="user"?" user":"");if(role!=="user"){const av=document.createElement("div");av.className="message-avatar";av.textContent="✳";row.append(av);}const body=document.createElement("div");body.className="message-content";body.innerHTML=role==="user"?escapeHTML(text).replace(/\n/g,"<br>"):(render?markdown(text):'<span class="typing">Thinking…</span>');row.append(body);$("#messages").append(row);$("#conversation").scrollTop=$("#conversation").scrollHeight;return body;}
 async function showConversation(){ $("#welcome").style.display=history.length?"none":"block";$("#messages").innerHTML="";for(const m of history){const body=addMessage(m.role,m.content);if(m.role==="assistant")await renderVisuals(body);}renderThreadList();}
 function persistThread(){if(!history.length)return;const title=(history.find(m=>m.role==="user")?.content||"New chat").slice(0,52);const item={id:activeId||String(Date.now()),title,history:history.slice(-30),updated:Date.now()};activeId=item.id;const idx=threads.findIndex(t=>t.id===item.id);if(idx>=0)threads[idx]=item;else threads.unshift(item);threads=threads.slice(0,30);localStorage.setItem("smartExamPrepThreads",JSON.stringify(threads));renderThreadList();}
 function renderThreadList(){const root=$("#chat-list");root.innerHTML="";threads.forEach(t=>{const b=document.createElement("button");b.className="chat-history-item"+(t.id===activeId?" active":"");b.textContent=t.title;b.onclick=()=>{activeId=t.id;history=t.history.slice();showConversation();};root.append(b);});}
 function newChat(){history=[];activeId=null;$("#messages").innerHTML="";$("#welcome").style.display="block";renderThreadList();$("#chat-input").focus();}
 function promptConfig(){const level=$("#answer-level").value,style=$("#answer-style").value;const l={auto:"Infer the appropriate level from the question.",school:"Use simple school-level language.",college:"Use accurate college/university-level depth.",professional:"Use professional and advanced technical depth."}[level];const st={detailed:"Be thorough and well structured.",concise:"Be concise but complete.",step:"Explain in ordered steps.",technical:"Go deep into technical detail, assumptions and edge cases."}[style];return l+" "+st;}
+
+function classifyVisualRequest(q){
+ const text=String(q||"").trim();
+ const generate=/\b(create|generate|draw|make|design)\b[\s\S]{0,55}\b(image|picture|photo|illustration|artwork|visual)\b/i.test(text)
+  ||/\b(image|picture|photo|illustration|artwork)\b[\s\S]{0,35}\b(generated|creation)\b/i.test(text);
+ if(generate)return {mode:"generate",query:text};
+ const search=/\b(show|find|give|display|search(?:\s+for)?|fetch|provide)\b[\s\S]{0,55}\b(images?|pictures?|photos?)\b/i.test(text)
+  ||/\b(images?|pictures?|photos?)\s+of\b/i.test(text)
+  ||/\b(show|find|give)\s+me\s+(a\s+)?(picture|photo|image)\b/i.test(text);
+ if(!search)return null;
+ let query=text
+  .replace(/^(please\s+)?(show|find|give|display|search(?:\s+for)?|fetch|provide)\s+(me\s+)?/i,"")
+  .replace(/\b(images?|pictures?|photos?)\b/gi," ")
+  .replace(/\b(of|for|about|related\s+to)\b/gi," ")
+  .replace(/[?!.,]/g," ").replace(/\s+/g," ").trim();
+ return {mode:"search",query:query||text};
+}
+async function appendImageSearch(body,query){
+ const section=document.createElement("section");
+ section.className="image-search-results";
+ const heading=document.createElement("h3");
+ heading.textContent="Reference images";
+ const note=document.createElement("p");
+ note.className="image-search-note";
+ note.textContent="Real reference images from Wikimedia Commons. Open an image source for details and licensing.";
+ section.append(heading,note);
+ const grid=document.createElement("div");grid.className="image-result-grid";section.append(grid);
+ body.append(section);
+ try{
+  const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:query,gsrnamespace:"6",gsrlimit:"6",prop:"imageinfo",iiprop:"url",iiurlwidth:"720",format:"json",origin:"*"});
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),20000);
+  let response;
+  try{response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString(),{signal:controller.signal,headers:{Accept:"application/json"}});}
+  finally{clearTimeout(timer);}
+  if(!response.ok)throw new Error("Image search returned HTTP "+response.status);
+  const data=await response.json();
+  const pages=Object.values(data.query?.pages||{}).filter(p=>p.imageinfo?.[0]?.thumburl||p.imageinfo?.[0]?.url).slice(0,6);
+  if(!pages.length){note.textContent="No matching reference images were found. Try a more specific subject.";return;}
+  for(const page of pages){
+   const info=page.imageinfo[0],card=document.createElement("a");
+   card.className="image-result-card";card.href=info.descriptionurl||info.url||"#";card.target="_blank";card.rel="noopener noreferrer";
+   const img=document.createElement("img");img.src=info.thumburl||info.url;img.alt=String(page.title||"Reference image").replace(/^File:/,"");img.loading="lazy";img.referrerPolicy="no-referrer";
+   const caption=document.createElement("span");caption.textContent=String(page.title||"Reference image").replace(/^File:/,"").replace(/_/g," ");
+   card.append(img,caption);grid.append(card);
+  }
+ }catch(error){
+  note.textContent="Image search could not be completed. Check your internet connection and try again.";
+  console.warn("Wikimedia image search failed",error);
+ }
+}
+function appendImageGenerationNotice(body){
+ const notice=document.createElement("div");notice.className="image-generation-notice";
+ notice.textContent="Original AI image generation is not connected yet. This version can search and display real reference images; creating new photorealistic images requires a connected image-generation provider or a local image model. No paid key or secret is embedded in this public app.";
+ body.append(notice);
+}
+
 async function sendMessage(q){
  if(busy)return;
  if(!engine&&engineMode!=="ollama"){addMessage("assistant","Connect to local Ollama first, or deliberately choose the optional browser model.");return;}
@@ -67,7 +123,7 @@ async function sendMessage(q){
   }
   if(activeController.signal.aborted)throw new DOMException("Generation stopped.","AbortError");
   if(!answer.trim())answer="I couldn't produce an answer. Please try again.";
-  body.innerHTML=markdown(answer);await renderVisuals(body);history.push({role:"assistant",content:answer});persistThread();
+  body.innerHTML=markdown(answer);const visualRequest=classifyVisualRequest(q);if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);else if(visualRequest?.mode==="generate")appendImageGenerationNotice(body);await renderVisuals(body);history.push({role:"assistant",content:answer});persistThread();
  }catch(e){
   console.error(e);
   if(e?.name==="AbortError"){body.innerHTML="<p>Generation stopped. You can send a shorter or more focused prompt.</p>";}
