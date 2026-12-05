@@ -93,10 +93,22 @@ async function appendImageSearch(body,query){
   console.warn("Wikimedia image search failed",error);
  }
 }
-function appendImageGenerationNotice(body){
- const notice=document.createElement("div");notice.className="image-generation-notice";
- notice.textContent="Original AI image generation is not connected yet. This version can search and display real reference images; creating new photorealistic images requires a connected image-generation provider or a local image model. No paid key or secret is embedded in this public app.";
- body.append(notice);
+async function appendImageGenerationNotice(body,prompt){
+ const section=document.createElement("section");section.className="image-generation-results";
+ const heading=document.createElement("h3");heading.textContent="AI-generated image";
+ const note=document.createElement("p");note.className="image-search-note";note.textContent="Creating an original image from your prompt…";
+ const frame=document.createElement("div");frame.className="generated-image-frame";
+ const img=document.createElement("img");img.alt="AI-generated image: "+prompt;img.loading="eager";
+ const actions=document.createElement("div");actions.className="generated-image-actions";
+ const source=document.createElement("a");source.textContent="Open image";source.target="_blank";source.rel="noopener noreferrer";source.hidden=true;
+ section.append(heading,note,frame,actions);frame.append(img);actions.append(source);body.append(section);
+ const safePrompt=String(prompt||"").slice(0,1200);
+ const url="https://gen.pollinations.ai/image/"+encodeURIComponent(safePrompt)+"?width=768&height=768&model=flux&nologo=true";
+ const legacy="https://image.pollinations.ai/prompt/"+encodeURIComponent(safePrompt)+"?width=768&height=768&nologo=true";
+ let fallbackUsed=false;
+ img.onload=()=>{note.textContent="Your original AI image is ready.";source.href=img.src;source.hidden=false;};
+ img.onerror=()=>{if(!fallbackUsed){fallbackUsed=true;img.src=legacy;note.textContent="Trying the alternate image-generation route…";}else{note.textContent="Image generation is temporarily unavailable. Please try again with a shorter, clearer prompt.";source.hidden=true;}};
+ img.src=url;
 }
 
 async function sendMessage(q){
@@ -123,7 +135,7 @@ async function sendMessage(q){
   }
   if(activeController.signal.aborted)throw new DOMException("Generation stopped.","AbortError");
   if(!answer.trim())answer="I couldn't produce an answer. Please try again.";
-  body.innerHTML=markdown(answer);const visualRequest=classifyVisualRequest(q);if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);else if(visualRequest?.mode==="generate")appendImageGenerationNotice(body);await renderVisuals(body);history.push({role:"assistant",content:answer});persistThread();
+  body.innerHTML=markdown(answer);const visualRequest=classifyVisualRequest(q);if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);else if(visualRequest?.mode==="generate")await appendImageGenerationNotice(body,visualRequest.query);await renderVisuals(body);history.push({role:"assistant",content:answer});persistThread();
  }catch(e){
   console.error(e);
   if(e?.name==="AbortError"){body.innerHTML="<p>Generation stopped. You can send a shorter or more focused prompt.</p>";}
