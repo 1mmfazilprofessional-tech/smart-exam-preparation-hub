@@ -199,6 +199,71 @@ function toggleVoiceInput(){
  catch(error){setVoiceStatus("Could not start microphone. Please try again.");}
 }
 
+
+let pendingFiles=[];
+const MAX_UPLOAD_BYTES=12*1024*1024;
+function updateAttachmentList(){
+ const root=$("#attachment-list"),status=$("#attachment-status");
+ root.innerHTML="";
+ root.hidden=!pendingFiles.length;
+ pendingFiles.forEach((file,index)=>{
+  const chip=document.createElement("span");chip.className="attachment-chip";
+  const name=document.createElement("span");name.textContent=file.name;
+  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Remove "+file.name);
+  remove.addEventListener("click",()=>{pendingFiles.splice(index,1);updateAttachmentList();});
+  chip.append(name,remove);root.append(chip);
+ });
+ if(status)status.textContent=pendingFiles.length?pendingFiles.length+" file(s) ready · Text extraction happens when you send":"";
+}
+function addSelectedFiles(fileList){
+ const incoming=[...fileList];
+ for(const file of incoming){
+  if(file.size>MAX_UPLOAD_BYTES){addMessage("assistant",file.name+" is larger than 12 MB. Please choose a smaller file.");continue;}
+  if(pendingFiles.length>=5){addMessage("assistant","You can attach up to 5 files per message.");break;}
+  if(!pendingFiles.some(x=>x.name===file.name&&x.size===file.size))pendingFiles.push(file);
+ }
+ updateAttachmentList();
+}
+async function extractUpload(file){
+ const type=file.type||"";
+ if(type==="text/plain"||/\.(txt|md|csv)$/i.test(file.name)){
+  return {name:file.name,text:await file.text()};
+ }
+ if(type==="application/pdf"||/\.pdf$/i.test(file.name)){
+  const pdfjs=await import("https://esm.sh/pdfjs-dist@4.10.38/build/pdf.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  const pages=[];
+  for(let i=1;i<=Math.min(pdf.numPages,60);i++){
+   const page=await pdf.getPage(i),content=await page.getTextContent();
+   pages.push("[Page "+i+"] "+content.items.map(x=>x.str||"").join(" "));
+  }
+  return {name:file.name,text:pages.join("\n").slice(0,40000)};
+ }
+ if(/\.docx$/i.test(file.name)||type==="application/vnd.openxmlformats-officedocument.wordprocessingml.document"){
+  const mammoth=await import("https://esm.sh/mammoth@1.9.0");
+  const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return {name:file.name,text:result.value.slice(0,40000)};
+ }
+ if(type.startsWith("image/")){
+  const Tesseract=await import("https://esm.sh/tesseract.js@5");
+  const result=await Tesseract.recognize(file,"eng",{logger:m=>{if(m.status==="recognizing text")$("#attachment-status").textContent="Reading "+file.name+" · "+Math.round((m.progress||0)*100)+"%";}});
+  return {name:file.name,text:(result.data.text||"").slice(0,20000),ocr:true};
+ }
+ throw new Error("Unsupported file type. Use PDF, DOCX, TXT, MD, CSV, JPG or PNG.");
+}
+async function extractPendingFiles(){
+ const files=pendingFiles.slice(),parts=[];
+ for(const file of files){
+  $("#attachment-status").textContent="Reading "+file.name+"…";
+  const item=await extractUpload(file);
+  if(!item.text.trim())parts.push("[Attachment: "+item.name+"] No selectable text was extracted. "+(item.ocr?"The image OCR could not read clear text.":"This may be a scanned PDF; upload page images or a text-based PDF."));
+  else parts.push("[Attachment: "+item.name+(item.ocr+" · OCR text extracted")+"]\n"+item.text);
+ }
+ pendingFiles=[];updateAttachmentList();
+ return "\n\n--- ATTACHED FILE CONTENT ---\n"+parts.join("\n\n")+"\n--- END ATTACHED FILE CONTENT ---";
+}
+
 async function sendMessage(q){
  if(busy)return;
  if(!engine&&engineMode!=="ollama"){addMessage("assistant","Connect to local Ollama first, or deliberately choose the optional browser model.");return;}
@@ -233,5 +298,5 @@ async function sendMessage(q){
   busy=false;activeController=null;$("#send-btn").disabled=false;$("#stop-btn").hidden=true;$("#chat-input").focus();
  }
 }
-$("#voice-input-btn").addEventListener("click",toggleVoiceInput);$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();if(voiceListening){pendingVoiceSubmit=true;speechRecognition?.stop();return;}const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
+$("#voice-input-btn").addEventListener("click",toggleVoiceInput);$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",async e=>{e.preventDefault();if(voiceListening){pendingVoiceSubmit=true;speechRecognition?.stop();return;}const input=$("#chat-input");let q=input.value.trim();if(!q&&!pendingFiles.length)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}const submit=$("#send-btn");submit.disabled=true;try{if(pendingFiles.length){q=(q||"Please analyze the attached study material and help me understand it.")+await extractPendingFiles();}input.value="";input.style.height="auto";$("#attachment-status").textContent="";sendMessage(q);}catch(error){$("#attachment-status").textContent="Could not read attachment: "+String(error.message||error).slice(0,140);submit.disabled=false;}});$("#attach-file-btn").addEventListener("click",()=>$("#file-input").click());$("#camera-input-btn").addEventListener("click",()=>$("#camera-input").click());$("#file-input").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});$("#camera-input").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
 const imageWorkerInput=document.querySelector("#image-worker-url");if(imageWorkerInput){imageWorkerInput.value=localStorage.getItem("smartExamImageWorkerUrl")||"";imageWorkerInput.addEventListener("change",()=>localStorage.setItem("smartExamImageWorkerUrl",imageWorkerInput.value.trim()));}
