@@ -50,9 +50,9 @@ function promptConfig(){const level=$("#answer-level").value,style=$("#answer-st
 
 function shouldGenerateEducationalVisual(question,answer){
  const q=String(question||"").toLowerCase(),a=String(answer||"").toLowerCase();
- if(/\\b(create|generate|draw|make|design)\\b[\\s\\S]{0,55}\\b(image|picture|photo|illustration|artwork|visual)\\b/i.test(question))return true;
- if(/\\b(show|include|draw|make|create|generate)\\b[\\s\\S]{0,45}\\b(diagram|flowchart|illustration|picture|image|visual)\\b/i.test(q))return true;
- const visualTopics=/\\b(flowchart|workflow|life ?cycle|architecture|network topology|circuit|quantum circuit|anatomy|human body|cell structure|plant structure|geometrical construction|coordinate geometry|electrical wiring|block diagram|data structure|sorting algorithm|neural network|database schema|solar system|water cycle|photosynthesis|respiratory system)\\b/i;
+ if(/\b(create|generate|draw|make|design)\b[\s\S]{0,55}\b(image|picture|photo|illustration|artwork|visual)\b/i.test(question))return true;
+ if(/\b(show|include|draw|make|create|generate)\b[\s\S]{0,45}\b(diagram|flowchart|illustration|picture|image|visual)\b/i.test(q))return true;
+ const visualTopics=/\b(flowchart|workflow|life ?cycle|architecture|network topology|circuit|quantum circuit|anatomy|human body|cell structure|plant structure|geometrical construction|coordinate geometry|electrical wiring|block diagram|data structure|sorting algorithm|neural network|database schema|solar system|water cycle|photosynthesis|respiratory system)\b/i;
  return visualTopics.test(q)||visualTopics.test(a);
 }
 function classifyVisualRequest(q){
