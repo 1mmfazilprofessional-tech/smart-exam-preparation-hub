@@ -39,3 +39,37 @@ body{background:radial-gradient(ellipse at 78% 8%,#e5f2ff 0,transparent 32%),rad
 .generated-image-actions{display:flex;justify-content:flex-end;margin-top:10px}
 .generated-image-actions a{padding:8px 12px;border-radius:8px;background:#2878d7;color:#fff;text-decoration:none;font-size:11px}
 .generated-image-actions a[hidden]{display:none}
+
+
+/* Editorial, ChatGPT-inspired response and visual system */
+:root{--ink:#202b3c;--muted:#718096;--accent:#1769aa;--accent2:#3b91d1;--soft:#eaf4fb;--bg:#f6f8fb;--line:#e3e9f0}
+.message-content{font-size:14px;line-height:1.78;color:#273548}
+.message-content h1,.message-content h2,.message-content h3,.message-content h4{letter-spacing:-.025em;color:#172b42}
+.message-content h1{font-size:26px;margin:25px 0 12px}
+.message-content h2{font-size:21px;margin:24px 0 10px;padding-bottom:7px;border-bottom:1px solid #e8eef4}
+.message-content h3{font-size:17px;margin:20px 0 9px}
+.message-content h4{font-size:14px;margin:16px 0 7px}
+.message-content p{margin:0 0 14px}
+.message-content ul,.message-content ol{padding-left:25px;margin:9px 0 17px}
+.message-content li{padding:3px 0 3px 3px}
+.message-content strong{color:#172b42;font-weight:750}
+.message-content blockquote{border-left:3px solid #3989c9;background:#f1f7fc;border-radius:0 9px 9px 0;padding:11px 15px;color:#476078;margin:16px 0}
+.message-content table{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;margin:16px 0;border:1px solid #dce6ef;border-radius:11px;overflow:hidden}
+.message-content th{background:#edf4fa;color:#24415d;font-weight:700}
+.message-content th,.message-content td{padding:10px 12px;border-right:1px solid #e2eaf1;border-bottom:1px solid #e2eaf1}
+.message-content tr:last-child td{border-bottom:0}.message-content th:last-child,.message-content td:last-child{border-right:0}
+.message-content pre{position:relative;background:#111c2b;border:1px solid #25374b;border-radius:12px;padding:17px;color:#e8f0f8;box-shadow:0 7px 20px #12243a12}
+.message-content code{font-size:12px}
+.rendered-diagram{padding:20px;background:linear-gradient(145deg,#fff,#f7fbff);border:1px solid #d7e5f1;border-radius:14px;box-shadow:0 8px 24px #21476b0b}
+.rendered-diagram svg{max-width:100%;height:auto}
+.rendered-diagram .node rect,.rendered-diagram .node polygon{rx:9px;ry:9px}
+.rendered-chart{padding:18px;border-radius:14px;border-color:#d7e5f1;background:#fff}
+.image-search-results,.image-generation-results{border:1px solid #d9e6f1;border-radius:15px;padding:17px;background:linear-gradient(145deg,#fff,#f6faff);box-shadow:0 8px 24px #21476b0a}
+.image-search-results h3,.image-generation-results h3{font-size:17px;color:#1c3955}
+.image-result-card{border-color:#e0eaf2;box-shadow:0 2px 8px #1b426008}
+.image-result-card img{aspect-ratio:4/3;height:auto}
+.image-generation-notice{padding:13px 15px;border-radius:10px;background:#f1f6fb;color:#49637b;font-size:12px;line-height:1.65}
+.composer{border-color:#d8e2ec;box-shadow:0 8px 30px #1c38540d}
+.composer:focus-within{border-color:#8db9dd;box-shadow:0 0 0 3px #2878d714,0 8px 30px #1c38540d}
+.study-action{background:#fff}
+@media(max-width:760px){.message-content{font-size:13px}.message-content h1{font-size:22px}.message-content h2{font-size:19px}}
