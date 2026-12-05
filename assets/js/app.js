@@ -97,7 +97,7 @@ async function appendImageGenerationNotice(body,prompt){
  const section=document.createElement("section");section.className="image-generation-results";
  const heading=document.createElement("h3");heading.textContent="Original AI image generation";
  const note=document.createElement("p");note.className="image-search-note";note.textContent="Prompt: "+String(prompt||"").slice(0,260);
- const endpoint=(localStorage.getItem("smartExamImageWorkerUrl")||"").trim();
+ const endpoint=(localStorage.getItem("smartExamImageWorkerUrl")||"https://smart-exam-prep-image.1mmfazilprofessional.workers.dev").trim();
  const status=document.createElement("p");status.className="image-generation-notice";
  section.append(heading,note,status);body.append(section);
  if(!endpoint){status.textContent="Cloudflare image service is prepared but not connected yet. Open Settings (⚙) and paste your deployed Worker URL in Image Generation Worker URL.";return;}
@@ -155,7 +155,7 @@ async function sendMessage(q){
   }
   if(activeController.signal.aborted)throw new DOMException("Generation stopped.","AbortError");
   if(!answer.trim())answer="I couldn't produce an answer. Please try again.";
-  body.innerHTML=markdown(answer);const visualRequest=classifyVisualRequest(q);if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);else if(visualRequest?.mode==="generate")appendImageGenerationNotice(body,visualRequest.query);await renderVisuals(body);history.push({role:"assistant",content:answer});persistThread();
+  body.innerHTML=markdown(answer);const visualRequest=classifyVisualRequest(q);if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);const isSmallTalk=/^(hi|hello|hey|good morning|good afternoon|good evening|thanks|thank you|ok|okay)\b[!. ]*$/i.test(q.trim());if(!isSmallTalk){const visualPrompt=visualRequest?.mode==="generate"?visualRequest.query:"Create a clear, accurate, educational visual illustration that helps explain this topic: "+q+". Use a clean professional composition, relevant labels only when useful, and no fabricated facts or tiny unreadable text.";await appendImageGenerationNotice(body,visualPrompt);}await renderVisuals(body);history.push({role:"assistant",content:answer});persistThread();
  }catch(e){
   console.error(e);
   if(e?.name==="AbortError"){body.innerHTML="<p>Generation stopped. You can send a shorter or more focused prompt.</p>";}
