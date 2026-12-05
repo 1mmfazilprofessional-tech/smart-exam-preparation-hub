@@ -1,0 +1,58 @@
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+html = (ROOT / "index.html").read_text(encoding="utf-8")
+js = (ROOT / "assets/js/app.js").read_text(encoding="utf-8")
+css = (ROOT / "assets/css/style.css").read_text(encoding="utf-8")
+
+class PageCheck(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.ids = []
+        self.errors = []
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if "id" in values:
+            self.ids.append(values["id"])
+    def error(self, message):
+        self.errors.append(message)
+
+parser = PageCheck()
+parser.feed(html)
+parser.close()
+duplicates = sorted({x for x in parser.ids if parser.ids.count(x) > 1})
+required = {
+    "chat-form", "chat-input", "messages", "voice-input-btn",
+    "attach-file-btn", "camera-input-btn", "file-input", "camera-input",
+    "attachment-list", "clear-history", "send-btn", "stop-btn",
+    "test-image-worker", "image-worker-url"
+}
+missing = sorted(required - set(parser.ids))
+if duplicates:
+    print("Duplicate HTML IDs:", ", ".join(duplicates))
+if missing:
+    print("Missing required controls:", ", ".join(missing))
+if parser.errors:
+    print("HTML parser errors:", parser.errors)
+checks = {
+    "per-chat deletion": "function deleteThread(" in js,
+    "clear-all confirmation": "function clearAllHistory(" in js and "Delete ALL saved conversations?" in js,
+    "answer feedback": "function addFeedback(" in js,
+    "voice input": "function toggleVoiceInput(" in js,
+    "document/image extraction": "async function extractUpload(" in js,
+    "camera input wiring": '$("#camera-input-btn").addEventListener' in js,
+    "image generation": "async function appendImageGenerationNotice(" in js,
+    "image search": "async function appendImageSearch(" in js,
+    "Mermaid rendering": 'lang==="mermaid"' in js,
+    "chart rendering": 'lang==="chart"' in js,
+    "reduced-motion support": "prefers-reduced-motion:reduce" in css,
+}
+for name, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + " " + name)
+failed = [name for name, ok in checks.items() if not ok]
+if duplicates or missing or parser.errors or failed:
+    sys.exit(1)
+print("PASS HTML structure and required feature smoke checks")
