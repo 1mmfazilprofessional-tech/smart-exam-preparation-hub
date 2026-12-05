@@ -23,9 +23,10 @@ export default {
       const prompt = String(body.prompt || "").trim().slice(0, 1200);
       if (!prompt) return Response.json({ error: "A prompt is required." }, { status: 400, headers });
       const result = await env.AI.run(MODEL, { prompt, steps: 4 });
-      const bytes = result instanceof ReadableStream ? result : result?.image;
-      if (!bytes) return Response.json({ error: "The model returned no image data." }, { status: 502, headers });
-      return new Response(bytes, { headers: { ...headers, "Content-Type": "image/png", "Cache-Control": "no-store" } });
+      if (!result?.image) return Response.json({ error: "The model returned no image data." }, { status: 502, headers });
+      const binary = atob(result.image);
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      return new Response(bytes, { headers: { ...headers, "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
     } catch (error) {
       return Response.json({ error: String(error?.message || error).slice(0, 240) }, { status: 502, headers });
     }
