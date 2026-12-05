@@ -54,7 +54,7 @@ async function sendMessage(q){
   const recent=history.slice(-6).map(m=>({...m,content:m.content.slice(0,1500)}));let answer="";
   if(engineMode==="ollama"){
    const prompt=[systemBase,promptConfig(),"For complex requests, work methodically and cover requirements without padding. If the request is ambiguous, state reasonable assumptions and proceed.",...recent.map(m=>(m.role==="user"?"Student: ":"Assistant: ")+m.content)].join("\n\n");
-   const timer=setTimeout(()=>activeController?.abort(),600000);
+   const timer=setTimeout(()=>activeController?.abort(),660000);
    try{
     const res=await fetch("http://127.0.0.1:8787/api/ollama",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"llama3.1:8b",prompt}),signal:activeController.signal});
     if(!res.ok){const err=await res.json().catch(()=>({}));throw new Error(err.detail||err.error||("Local Ollama request failed (HTTP "+res.status+")."));}
