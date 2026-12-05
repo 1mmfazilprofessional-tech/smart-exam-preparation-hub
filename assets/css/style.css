@@ -7,3 +7,12 @@ body{background:radial-gradient(ellipse at 78% 8%,#e5f2ff 0,transparent 32%),rad
 @media(max-width:390px){.study-actions{grid-template-columns:1fr 1fr}.study-action{padding:12px 10px}}
 
 .rendered-diagram,.rendered-chart{width:100%;overflow:auto;background:#fff;border:1px solid #dce8f5;border-radius:12px;padding:14px;margin:14px 0;box-shadow:0 5px 18px #1e4f7b08}.rendered-diagram svg{max-width:100%;height:auto;display:block;margin:auto}.rendered-chart{min-height:260px}
+
+/* Reliability controls */
+.model-buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.secondary-btn{border:1px solid #d6e5f3;background:#fff;color:#356b9e;border-radius:8px;padding:9px 11px;font:600 10px "DM Sans";cursor:pointer}
+.secondary-btn:hover{background:#f1f8ff;border-color:#a9cfee}
+#stop-btn{background:#fff0f0;color:#bd3434;border:1px solid #f1cccc;font-size:13px}
+#stop-btn[hidden]{display:none}
+#send-btn:disabled{opacity:.5}
+@media(max-width:760px){.model-buttons{padding-left:48px}.model-buttons button{flex:1}}
