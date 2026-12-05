@@ -95,3 +95,22 @@ body{background:radial-gradient(ellipse at 78% 8%,#e5f2ff 0,transparent 32%),rad
 .attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .attachment-chip button{width:18px!important;height:18px!important;padding:0!important;background:#e4edf7!important;color:#526b84!important;font-size:14px!important;border-radius:5px!important}
 @media(max-width:420px){.attachment-tools{gap:5px;flex-wrap:wrap}.attachment-tools button{padding:0 7px!important;font-size:9px!important}}
+
+/* History controls, answer feedback and restrained ambient motion */
+.clear-history{display:block;width:100%;margin-top:7px;padding:8px 11px;border:1px solid #e7ebf1;border-radius:9px;background:#fff;color:#8792a1;text-align:left;font:600 10px "DM Sans";cursor:pointer}
+.clear-history:hover{border-color:#e5b8b8;background:#fff8f8;color:#a64d4d}
+.history-row{display:flex;align-items:center;gap:3px;margin:2px 0}
+.history-row .chat-history-item{flex:1;min-width:0;width:auto;padding-right:5px}
+.history-delete{flex:none;width:25px;height:27px;border:0;border-radius:7px;background:transparent;color:#9aa4b1;font-size:17px;cursor:pointer;opacity:.55}
+.history-delete:hover{background:#fff0f0;color:#bf4c4c;opacity:1}
+.message-feedback{display:flex;gap:6px;margin:8px 0 0}
+.feedback-btn{width:30px;height:28px;border:1px solid transparent;border-radius:8px;background:transparent;color:#8492a1;font-size:13px;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.feedback-btn:hover{background:#edf5fc;border-color:#d9e8f5;transform:translateY(-1px)}
+.feedback-btn.selected{background:#e7f3ff;border-color:#a9d1f0;color:#1769aa}
+.main{position:relative;isolation:isolate}
+.main:before,.main:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(2px);opacity:.35}
+.main:before{width:280px;height:280px;right:4%;top:12%;background:radial-gradient(circle,#d8edff 0,rgba(216,237,255,0) 70%);animation:ambientDrift 18s ease-in-out infinite alternate}
+.main:after{width:220px;height:220px;left:22%;bottom:12%;background:radial-gradient(circle,#e2eaff 0,rgba(226,234,255,0) 70%);animation:ambientDrift 23s ease-in-out infinite alternate-reverse}
+@keyframes ambientDrift{from{transform:translate3d(-12px,-8px,0) scale(.92)}to{transform:translate3d(18px,16px,0) scale(1.08)}}
+@media(hover:none){.history-delete{opacity:1}}
+@media(prefers-reduced-motion:reduce){.main:before,.main:after{animation:none}}
