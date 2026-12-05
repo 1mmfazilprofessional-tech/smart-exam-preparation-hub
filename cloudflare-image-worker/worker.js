@@ -19,6 +19,11 @@ export default {
     if (origin !== allowed) return new Response("Origin not allowed", { status: 403, headers });
     if (request.method !== "POST") return new Response("Use POST", { status: 405, headers });
     try {
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const rateKey = new Request("https://image-rate-limit.invalid/" + encodeURIComponent(clientIp));
+      const cache = caches.default;
+      if (await cache.match(rateKey)) return Response.json({ error: "Please wait 20 seconds before generating another image." }, { status: 429, headers });
+      await cache.put(rateKey, new Response("1", { headers: { "Cache-Control": "max-age=20" } }));
       const body = await request.json();
       const prompt = String(body.prompt || "").trim().slice(0, 1200);
       if (!prompt) return Response.json({ error: "A prompt is required." }, { status: 400, headers });
