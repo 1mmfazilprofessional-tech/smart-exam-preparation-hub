@@ -97,10 +97,21 @@ async function appendImageGenerationNotice(body,prompt){
  const section=document.createElement("section");section.className="image-generation-results";
  const heading=document.createElement("h3");heading.textContent="Original AI image generation";
  const note=document.createElement("p");note.className="image-search-note";note.textContent="Prompt: "+String(prompt||"").slice(0,260);
+ const endpoint=(localStorage.getItem("smartExamImageWorkerUrl")||"").trim();
  const status=document.createElement("p");status.className="image-generation-notice";
- status.textContent="Image generation is being connected to a private Cloudflare Workers AI endpoint. This public website will not contain an API token. Real reference-image search remains available now.";
- const link=document.createElement("a");link.href="https://developers.cloudflare.com/workers-ai/";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Cloudflare Workers AI documentation";
- section.append(heading,note,status,link);body.append(section);
+ section.append(heading,note,status);body.append(section);
+ if(!endpoint){status.textContent="Cloudflare image service is prepared but not connected yet. Open Settings (⚙) and paste your deployed Worker URL in Image Generation Worker URL.";return;}
+ let parsed;try{parsed=new URL(endpoint);if(parsed.protocol!=="https:")throw new Error("Use an HTTPS Worker URL.");}catch(e){status.textContent="Invalid Worker URL. Open Settings and enter the full HTTPS address ending in workers.dev.";return;}
+ const frame=document.createElement("div");frame.className="generated-image-frame";frame.textContent="Generating your image…";section.append(frame);
+ const actions=document.createElement("div");actions.className="generated-image-actions";section.append(actions);
+ try{
+  const response=await fetch(parsed.href,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:String(prompt||"").slice(0,1200)}),signal:activeController?.signal});
+  if(!response.ok){const contentType=response.headers.get("content-type")||"";let detail="";if(contentType.includes("application/json")){const data=await response.json().catch(()=>({}));detail=data.error||"";}else detail=(await response.text().catch(()=>"")).slice(0,180);throw new Error("Cloudflare Worker returned HTTP "+response.status+(detail?": "+detail:""));}
+  const blob=await response.blob();if(!blob.type.startsWith("image/"))throw new Error("Worker did not return an image. Check its deployment and AI binding.");
+  const objectUrl=URL.createObjectURL(blob),img=document.createElement("img");img.alt="AI-generated image: "+String(prompt||"").slice(0,180);img.src=objectUrl;frame.replaceChildren(img);
+  const save=document.createElement("a");save.href=objectUrl;save.download="smart-exam-prep-generated-image.jpg";save.textContent="Save image";actions.append(save);
+  status.textContent="Image generated successfully with Cloudflare Workers AI.";
+ }catch(error){frame.textContent=error?.name==="AbortError"?"Image generation stopped.":"Could not generate image: "+String(error?.message||error);status.textContent="Check that the Worker is deployed, its AI binding is enabled, and its URL is correct.";console.warn("Cloudflare image generation failed",error);}
 }
 
 async function sendMessage(q){
@@ -138,3 +149,4 @@ async function sendMessage(q){
  }
 }
 $("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",e=>{e.preventDefault();const input=$("#chat-input"),q=input.value.trim();if(!q)return;if(q.length>10000){addMessage("assistant","Please keep each prompt under 10,000 characters.");return;}input.value="";input.style.height="auto";sendMessage(q);});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
+const imageWorkerInput=document.querySelector("#image-worker-url");if(imageWorkerInput){imageWorkerInput.value=localStorage.getItem("smartExamImageWorkerUrl")||"";imageWorkerInput.addEventListener("change",()=>localStorage.setItem("smartExamImageWorkerUrl",imageWorkerInput.value.trim()));}
