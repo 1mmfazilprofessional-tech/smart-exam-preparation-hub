@@ -93,15 +93,40 @@ async function appendImageSearch(body,query){
   console.warn("Wikimedia image search failed",error);
  }
 }
-function appendImageGenerationNotice(body,prompt){
+let pollinationsUserKey=null;
+let pollinationsConnectReady=false;
+function setupPollinationsConnect(){
+ const connect=document.querySelector("polli-connect");
+ if(!connect||pollinationsConnectReady)return;
+ pollinationsConnectReady=true;
+ connect.addEventListener("change",()=>{
+  pollinationsUserKey=connect.apiKey||null;
+  document.querySelectorAll(".image-generation-connect-hint").forEach(n=>n.textContent=pollinationsUserKey?"Image generation connected. You can generate your image now.":"Connect Pollinations to generate original images.");
+ });
+}
+setupPollinationsConnect();
+async function appendImageGenerationNotice(body,prompt){
  const section=document.createElement("section");section.className="image-generation-results";
  const heading=document.createElement("h3");heading.textContent="Original AI image generation";
- const note=document.createElement("p");note.className="image-search-note";
- note.textContent="Your prompt is ready: "+String(prompt||"").slice(0,260);
- const explanation=document.createElement("p");explanation.className="image-generation-note";
- explanation.textContent="To create original images safely, this public app must connect through Pollinations Pay (user authorization). Current Pollinations generation requests require an authorized account; a private API key must never be placed in this public website.";
- const link=document.createElement("a");link.href="https://enter.pollinations.ai/keys";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Set up image-generation access";
- section.append(heading,note,explanation,link);body.append(section);
+ const note=document.createElement("p");note.className="image-search-note";note.textContent="Prompt: "+String(prompt||"").slice(0,260);
+ const hint=document.createElement("p");hint.className="image-generation-connect-hint";hint.textContent=pollinationsUserKey?"Generating your image…":"Connect Pollinations using the button in the top bar. You approve the spending limit; the app never stores your secret key.";
+ section.append(heading,note,hint);body.append(section);
+ if(!pollinationsUserKey){const link=document.createElement("a");link.href="https://enter.pollinations.ai/keys";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Manage Pollinations access";section.append(link);return;}
+ const frame=document.createElement("div");frame.className="generated-image-frame";frame.textContent="Creating your image…";section.append(frame);
+ const actions=document.createElement("div");actions.className="generated-image-actions";section.append(actions);
+ try{
+  const model="black-forest-labs/flux.1-schnell";
+  const url="https://gen.pollinations.ai/image/"+encodeURIComponent(String(prompt||"").slice(0,1200))+"?"+new URLSearchParams({model,width:"1024",height:"1024",nologo:"true"}).toString();
+  const response=await fetch(url,{headers:{Authorization:"Bearer "+pollinationsUserKey},signal:activeController?.signal});
+  if(!response.ok){const message=await response.text().catch(()=>"");throw new Error("Image service returned HTTP "+response.status+(message?" — "+message.slice(0,180):""));}
+  const blob=await response.blob();if(!blob.type.startsWith("image/"))throw new Error("The image service returned an unexpected file type.");
+  const objectUrl=URL.createObjectURL(blob),img=document.createElement("img");img.alt="AI-generated image: "+String(prompt||"").slice(0,180);img.src=objectUrl;img.onload=()=>URL.revokeObjectURL(objectUrl);frame.replaceChildren(img);
+  const save=document.createElement("a");save.href=objectUrl;save.download="smart-exam-prep-generated-image.png";save.textContent="Open generated image";save.target="_blank";save.rel="noopener noreferrer";actions.append(save);
+  hint.textContent="Image generated successfully.";
+ }catch(error){
+  frame.textContent=error?.name==="AbortError"?"Image generation stopped.":("Could not generate image: "+String(error?.message||error));
+  console.warn("Pollinations image generation failed",error);
+ }
 }
 
 async function sendMessage(q){
