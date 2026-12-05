@@ -83,3 +83,15 @@ body{background:radial-gradient(ellipse at 78% 8%,#e5f2ff 0,transparent 32%),rad
 #voice-input-btn.listening{background:#fff0f0;color:#c33434;border-color:#efbaba;animation:micPulse 1.25s ease-in-out infinite}
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 #e45c5c22}50%{box-shadow:0 0 0 6px #e45c5c1a}}
 @media(max-width:760px){.composer{grid-template-columns:minmax(0,1fr) 34px 34px 36px}#voice-input-btn{width:34px;height:36px}}
+
+/* Document, image and camera attachments */
+.attachment-tools{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px 3px}
+.attachment-tools button{width:auto!important;height:29px!important;padding:0 10px;border:1px solid #dce8f5!important;border-radius:8px!important;background:#f4f9ff!important;color:#286eae!important;font:600 10px "DM Sans"!important;font-size:10px!important}
+.attachment-tools button:hover{background:#eaf4ff!important}
+#attachment-status{font-size:9px;color:#6f8296;overflow-wrap:anywhere}
+.attachment-list{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:0 2px 5px}
+.attachment-list[hidden]{display:none}
+.attachment-chip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:5px 8px;border:1px solid #dce8f5;border-radius:8px;background:#f5f9ff;color:#46627e;font-size:10px}
+.attachment-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.attachment-chip button{width:18px!important;height:18px!important;padding:0!important;background:#e4edf7!important;color:#526b84!important;font-size:14px!important;border-radius:5px!important}
+@media(max-width:420px){.attachment-tools{gap:5px;flex-wrap:wrap}.attachment-tools button{padding:0 7px!important;font-size:9px!important}}
