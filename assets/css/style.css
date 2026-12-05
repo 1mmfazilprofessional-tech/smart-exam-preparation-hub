@@ -75,3 +75,11 @@ body{background:radial-gradient(ellipse at 78% 8%,#e5f2ff 0,transparent 32%),rad
 @media(max-width:760px){.message-content{font-size:13px}.message-content h1{font-size:22px}.message-content h2{font-size:19px}}
 
 .worker-test-row{display:flex;align-items:center;gap:9px;min-width:190px}.worker-test-row span{font-size:9px;color:#718096;line-height:1.4}@media(max-width:760px){.worker-test-row{padding-left:48px;flex-wrap:wrap}}
+
+/* Microphone voice-to-text control */
+.composer{grid-template-columns:minmax(0,1fr) 36px 36px 38px}
+#voice-input-btn{background:#edf5fc;color:#286b9f;border:1px solid #d7e6f2;font-size:17px}
+#voice-input-btn:hover{background:#e2f0fc;border-color:#9fc8e7}
+#voice-input-btn.listening{background:#fff0f0;color:#c33434;border-color:#efbaba;animation:micPulse 1.25s ease-in-out infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 #e45c5c22}50%{box-shadow:0 0 0 6px #e45c5c1a}}
+@media(max-width:760px){.composer{grid-template-columns:minmax(0,1fr) 34px 34px 36px}#voice-input-btn{width:34px;height:36px}}
