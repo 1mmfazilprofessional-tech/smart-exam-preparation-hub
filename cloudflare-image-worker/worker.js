@@ -31,15 +31,19 @@ async function rateLimit(request, route, seconds) {
   return true;
 }
 function extractAnswer(result) {
-  // Workers AI models can return either the OpenAI chat-completion shape
-  // or the older { response } shape. Prefer the first NON-EMPTY text field.
+  // Workers AI responses may be direct, legacy { response }, or nested under
+  // { result: { choices: [...] } }. Check every supported shape for real text.
   const candidates = [
     result?.choices?.[0]?.message?.content,
+    result?.result?.choices?.[0]?.message?.content,
     result?.choices?.[0]?.text,
+    result?.result?.choices?.[0]?.text,
     result?.response,
     result?.result?.response,
     result?.output_text,
-    result?.output
+    result?.result?.output_text,
+    result?.output,
+    result?.result?.output
   ];
   for (const candidate of candidates) {
     if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
