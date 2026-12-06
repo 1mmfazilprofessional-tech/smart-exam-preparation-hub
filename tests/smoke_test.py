@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 js = (ROOT / "assets/js/app.js").read_text(encoding="utf-8")
 css = (ROOT / "assets/css/style.css").read_text(encoding="utf-8")
+worker = (ROOT / "cloudflare-image-worker/worker.js").read_text(encoding="utf-8")
 
 class PageCheck(HTMLParser):
     def __init__(self):
@@ -53,6 +54,10 @@ checks = {
     "five-minute chat timeout": "300000" in js and "5-minute response limit" in js,
     "professional exam answer guidance": "one header row" in js and "same number of cells in every row" in js,
     "consistent marks-based answer guidance": "for 2 marks give a concise definition" in js and "for 10 marks give a fuller structured answer" in js,
+    "fast primary chat model configured": 'const CHAT_MODEL = "@cf/zai-org/glm-4.7-flash"' in worker,
+    "secondary model fallback configured": 'const CHAT_FALLBACK_MODEL = "@cf/google/gemma-4-26b-a4b-it"' in worker,
+    "empty and alternate model response handling": "function extractAnswer(result)" in worker and "result?.choices?.[0]?.text" in worker,
+    "reasoning disabled for faster chat": "enable_thinking: false" in worker,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + " " + name)
