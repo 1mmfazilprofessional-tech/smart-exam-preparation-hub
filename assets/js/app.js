@@ -252,7 +252,7 @@ async function sendMessage(q){
   const timer=setTimeout(()=>activeController?.abort(),600000);
   let response;
   try{
-   response=await fetch(AI_WORKER_URL+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages}),signal:activeController.signal});
+   response=await fetch(AI_WORKER_URL+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages,question:q}),signal:activeController.signal});
   }finally{clearTimeout(timer);}
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||data.detail||("Hosted AI request failed (HTTP "+response.status+")."));
