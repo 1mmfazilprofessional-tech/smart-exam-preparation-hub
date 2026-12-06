@@ -114,3 +114,54 @@ body{background:radial-gradient(ellipse at 78% 8%,#e5f2ff 0,transparent 32%),rad
 @keyframes ambientDrift{from{transform:translate3d(-12px,-8px,0) scale(.92)}to{transform:translate3d(18px,16px,0) scale(1.08)}}
 @media(hover:none){.history-delete{opacity:1}}
 @media(prefers-reduced-motion:reduce){.main:before,.main:after{animation:none}}
+
+/* Final premium midnight theme */
+:root{color-scheme:dark;--bg:#0b1020;--surface:#121a2d;--ink:#edf3ff;--muted:#9aa9c1;--line:#26344d;--accent:#6d8cff;--accent2:#a78bfa;--soft:#1b2942;--shadow:0 12px 34px rgba(0,0,0,.24)}
+body{background:radial-gradient(ellipse at 78% 4%,rgba(51,92,173,.24),transparent 35%),radial-gradient(ellipse at 8% 88%,rgba(103,72,177,.16),transparent 34%),#0b1020;color:var(--ink)}
+.sidebar{background:#0e1628;border-color:#26344d}
+.brand,.profile{color:#eaf1ff}.brand small,.profile small,.side-caption{color:#8293ad}
+.new-chat{background:#172642;border-color:#30476c;color:#b9d2ff}
+.new-chat:hover,.chat-history-item:hover,.chat-history-item.active{background:#1a2b49;color:#dce8ff}
+.chat-history-item{color:#a5b3c9}
+.model-state{border-color:#293a56;background:#111d32}.model-state b{color:#e8f0ff}.model-state small{color:#8fa1bd}
+.avatar{background:#26375a;color:#c8d8ff}
+.topbar{background:rgba(13,21,38,.9);border-color:#26344d}
+.top-title{color:#eaf1ff}.online-pill{background:#1b2b43;color:#a9c6f3}
+.subtle-btn,.icon-btn,.secondary-btn{background:#152139;border-color:#30415f;color:#c1cee2}
+.model-panel{background:linear-gradient(115deg,#141f35,#182640);border-color:#304363;box-shadow:0 10px 30px #0003}
+.model-copy b{color:#f0f5ff}.model-copy p,.model-action small{color:#a0b1ca}
+.model-icon,.welcome-mark{background:#1d3153;color:#8eb5ff}
+.progress{background:#263752}
+.settings-panel{background:#131f34;border-color:#30415f}
+.settings-panel label{color:#9bacc5}.settings-panel select{background:#0e192c;border-color:#344762;color:#e1eaff}
+.welcome h1{color:#f1f5ff}.welcome h1 span{color:#91b4ff}
+.welcome>p{color:#a6b5ca}.eyebrow,.section-label{color:#91b7f5}
+.study-action{background:linear-gradient(145deg,#17243b,#121d31);border-color:#2c3e5b;box-shadow:0 7px 22px #0002}
+.study-action:hover{border-color:#607fbd;box-shadow:0 10px 25px #0004}
+.study-action b{background:#24395d;color:#a9c7ff}.study-action strong{color:#edf3ff}.study-action small{color:#9aabc3}
+.suggestion{background:#142139;border-color:#2b3c58;color:#c2cee0;box-shadow:none}
+.suggestion:hover{background:#1b2d4b;border-color:#6686c2;color:#e5efff}
+.message-content{color:#d5dfef}
+.message-content h1,.message-content h2,.message-content h3,.message-content h4{color:#f0f5ff}
+.message-content h2{border-color:#2a3b56}
+.message-content strong{color:#f3f7ff}
+.message-content blockquote{background:#172943;color:#c1d0e5;border-left-color:#7da7f5}
+.message-content pre{background:#080e1b;border:1px solid #273650;color:#e5edff}
+.message-content code{background:#20314e;color:#b9d1ff}
+.message-content th{background:#20314e;color:#eff5ff}
+.message-content td,.message-content th{border-color:#354762}
+.message-content a{color:#9ec4ff}
+.message.user .message-content{background:#1d3154;border-color:#344f7b;color:#edf4ff}
+.composer-wrap{background:linear-gradient(0deg,#0b1020 80%,transparent)}
+.composer{background:#131f34;border-color:#30415f;box-shadow:0 9px 28px #0004}
+.composer:focus-within{border-color:#7298e8;box-shadow:0 0 0 3px #7298e822,0 9px 28px #0004}
+.composer textarea{color:#edf3ff}.composer textarea::placeholder{color:#8293ad}
+.composer-bottom,.disclaimer{color:#8293ad}
+.rendered-diagram,.rendered-chart,.image-search-results,.image-generation-results{background:#131f34;border-color:#30415f;box-shadow:0 8px 24px #0003}
+.image-search-results h3,.image-generation-results h3{color:#edf4ff}
+.image-search-note{color:#a0b1c8}
+.image-result-card{background:#17243b;border-color:#30415f;color:#e1eaff}
+.generated-image-frame{background:#0d1729}
+.image-generation-notice{background:#342a18;border-left-color:#d6a34d;color:#f1d49a}
+#stop-btn{background:#3a2028;color:#ffb8c0;border-color:#75404c}
+@media(max-width:760px){.sidebar{background:#0e1628;box-shadow:0 15px 35px #0008}}
