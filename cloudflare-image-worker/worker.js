@@ -90,15 +90,21 @@ export default {
       const body = await request.json();
 
       if (path === "/chat") {
-        if (!Array.isArray(body?.messages) || body.messages.length < 1 || body.messages.length > 12) {
-          return json({ error: "Send between 1 and 12 chat messages." }, 400, headers);
+        const incoming = Array.isArray(body?.messages) ? body.messages : [];
+        if (incoming.length > 12) {
+          return json({ error: "Send no more than 12 chat messages." }, 400, headers);
         }
-        const messages = body.messages.map(message => ({
+        const messages = incoming.map(message => ({
           role: ["system", "user", "assistant"].includes(message?.role) ? message.role : "user",
           content: String(message?.content || "").slice(0, 12000)
         }));
+        // Accept an explicit question as a compatibility fallback for older frontends.
+        const explicitQuestion = String(body?.question || body?.prompt || "").trim().slice(0, 12000);
+        if (explicitQuestion && !messages.some(message => message.role === "user" && message.content.trim())) {
+          messages.push({ role: "user", content: explicitQuestion });
+        }
         if (!messages.some(message => message.role === "user" && message.content.trim())) {
-          return json({ error: "A user question is required." }, 400, headers);
+          return json({ error: "A user question is required. The request contained no non-empty user message or question field." }, 400, headers);
         }
         if (!await rateLimit(request, "chat", 3)) {
           return json({ error: "Please wait a moment before sending another question." }, 429, {
