@@ -50,6 +50,9 @@ checks = {
     "exam-focused visual guidance": "valid Mermaid fenced code block" in js and "do not substitute a text diagram" in js,
     "flowchart and image requests routed separately": "function classifyVisualRequest(" in js and "explicitGenerate" in js and "explicitSearch" in js,
     "responsive viewport support": '<meta name="viewport"' in html and "@media(max-width:760px)" in css,
+    "five-minute chat timeout": "300000" in js and "5-minute response limit" in js,
+    "professional exam answer guidance": "one header row" in js and "same number of cells in every row" in js,
+    "consistent marks-based answer guidance": "for 2 marks give a concise definition" in js and "for 10 marks give a fuller structured answer" in js,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + " " + name)
