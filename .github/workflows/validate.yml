@@ -17,7 +17,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Check frontend JavaScript syntax
         run: node --check assets/js/app.js
+      - name: Check Cloudflare Worker JavaScript syntax
+        run: node --check cloudflare-image-worker/worker.js
       - name: Check HTML and required controls
         run: python3 tests/smoke_test.py
