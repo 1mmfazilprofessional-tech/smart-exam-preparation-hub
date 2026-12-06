@@ -5,6 +5,7 @@
  * Routes: GET /health, POST /chat, POST /image.
  */
 const CHAT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const CHAT_FALLBACK_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const ALLOWED_ORIGINS = ["https://1mmfazilprofessional-tech.github.io"];
 
@@ -104,16 +105,44 @@ export default {
             ...headers, "Retry-After": "3"
           });
         }
-        const result = await env.AI.run(CHAT_MODEL, {
+        const options = {
           messages,
-          max_completion_tokens: 4096,
-          temperature: 0.4,
-          // Disable internal reasoning mode for reliable user-facing text and lower latency.
-          chat_template_kwargs: { enable_thinking: false }
-        });
-        const answer = extractAnswer(result);
-        if (!answer) return json({ error: "The AI model returned an empty answer. Please try again." }, 502, headers);
-        return json({ response: answer }, 200, headers);
+          max_completion_tokens: 3072,
+          temperature: 0.4
+        };
+        let answer = "";
+        let modelUsed = CHAT_MODEL;
+        let primaryError = "";
+        try {
+          const primary = await env.AI.run(CHAT_MODEL, options);
+          answer = extractAnswer(primary);
+        } catch (error) {
+          primaryError = String(error?.message || error).slice(0, 180);
+        }
+
+        // One automatic fallback handles transient model errors/empty payloads.
+        // It cannot bypass Cloudflare account quotas or an unavailable AI binding.
+        if (!answer) {
+          modelUsed = CHAT_FALLBACK_MODEL;
+          try {
+            const fallback = await env.AI.run(CHAT_FALLBACK_MODEL, options);
+            answer = extractAnswer(fallback);
+          } catch (error) {
+            const fallbackError = String(error?.message || error).slice(0, 180);
+            console.error("Both chat models failed", { primaryError, fallbackError });
+            return json({
+              error: "Both hosted AI models are temporarily unavailable. Please try again later.",
+              detail: fallbackError || primaryError || "Empty response from both models."
+            }, 503, headers);
+          }
+        }
+        if (!answer) {
+          console.error("Both chat models returned empty responses", { primaryError });
+          return json({
+            error: "Both hosted AI models returned an empty answer. The service may be at its usage limit; please try again later."
+          }, 503, headers);
+        }
+        return json({ response: answer, model: modelUsed }, 200, headers);
       }
 
       if (path === "/image") {
