@@ -69,6 +69,7 @@ export default {
       return json({
         ok: true,
         service: "Smart Exam Preparation Hub",
+        build: "2026-12-06-question-routing-v2",
         model: IMAGE_MODEL,
         chatModel: CHAT_MODEL,
         chatReady: Boolean(env.AI && typeof env.AI.run === "function")
@@ -100,8 +101,13 @@ export default {
         }));
         // Accept an explicit question as a compatibility fallback for older frontends.
         const explicitQuestion = String(body?.question || body?.prompt || "").trim().slice(0, 12000);
-        if (explicitQuestion && !messages.some(message => message.role === "user" && message.content.trim())) {
-          messages.push({ role: "user", content: explicitQuestion });
+        if (explicitQuestion) {
+          const lastUser = [...messages].reverse().find(message => message.role === "user");
+          // Always make the explicit latest question the final user turn. This prevents
+          // stale conversation history from replacing the question the visitor just sent.
+          if (!lastUser || lastUser.content.trim() !== explicitQuestion) {
+            messages.push({ role: "user", content: explicitQuestion });
+          }
         }
         if (!messages.some(message => message.role === "user" && message.content.trim())) {
           return json({ error: "A user question is required. The request contained no non-empty user message or question field." }, 400, headers);
