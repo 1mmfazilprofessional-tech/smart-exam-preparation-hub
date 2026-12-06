@@ -58,9 +58,14 @@ function shouldGenerateEducationalVisual(question,answer){
 }
 function classifyVisualRequest(q){
  const text=String(q||"").trim();
+ // Keep requested flowcharts as Mermaid; do not turn process diagrams into pictures.
+ if(/\b(flowchart|flow chart|process flow|workflow diagram)\b/i.test(text))return null;
  const explicitGenerate=/\b(create|generate|draw|make|design|produce)\b[\s\S]{0,70}\b(image|picture|photo|illustration|artwork)\b/i.test(text)
   ||/\b(i want|i need|please make|please create|please generate)\b[\s\S]{0,50}\b(an? )?(image|picture|photo|illustration)\b/i.test(text);
- if(explicitGenerate)return {mode:"generate",query:text};
+ const labelledDiagram=/\b(labelled|labeled)\s+diagram\b/i.test(text)
+  ||/\bdiagram\b[\s\S]{0,45}\b(of|for|showing)\b/i.test(text)
+  ||/\b(with|include|including)\s+(?:a\s+)?(?:neat\s+)?diagram\b/i.test(text);
+ if(explicitGenerate||labelledDiagram)return {mode:"generate",query:text};
  const explicitSearch=/\b(show|find|search(?:\s+for)?|fetch|browse)\b[\s\S]{0,55}\b(images?|pictures?|photos?)\b/i.test(text)
   ||/\b(reference|real|existing)\s+(images?|pictures?|photos?)\b/i.test(text);
  if(explicitSearch)return {mode:"search",query:text.replace(/\b(show|find|search(?:\s+for)?|fetch|browse|me|reference|real|existing|images?|pictures?|photos?|of|for|about)\b/gi," ").replace(/[?!.,]/g," ").replace(/\s+/g," ").trim()||text};
@@ -108,7 +113,7 @@ async function appendImageGenerationNotice(body,prompt){
  const frame=document.createElement("div");frame.className="generated-image-frame";frame.textContent="Generating your image…";section.append(frame);
  const actions=document.createElement("div");actions.className="generated-image-actions";section.append(actions);
  try{
-  const response=await fetch(AI_WORKER_URL+"/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:String(prompt||"").slice(0,1200)}),signal:activeController?.signal});
+  const response=await fetch(AI_WORKER_URL+"/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:(/\\b(labelled|labeled)\\s+diagram\\b|\\bdiagram\\b/i.test(prompt)?"Create a scientifically accurate, realistic textbook-quality educational illustration for this request: ":"")+String(prompt||"").slice(0,1050)}),signal:activeController?.signal});
   if(!response.ok){const contentType=response.headers.get("content-type")||"";let detail="";if(contentType.includes("application/json")){const data=await response.json().catch(()=>({}));detail=data.error||"";}else detail=(await response.text().catch(()=> "")).slice(0,180);throw new Error("Image service returned HTTP "+response.status+(detail?": "+detail:""));}
   const blob=await response.blob();if(!blob.type.startsWith("image/"))throw new Error("Image service returned an invalid image.");
   const objectUrl=URL.createObjectURL(blob),img=document.createElement("img");img.alt="AI-generated image: "+String(prompt||"").slice(0,180);img.src=objectUrl;frame.replaceChildren(img);
