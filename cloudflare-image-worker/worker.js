@@ -1,21 +1,26 @@
 /**
  * Smart Exam Prep — Cloudflare Workers AI gateway.
- * Requires the existing Workers AI binding named "AI".
- * Routes: GET /health, POST /chat, POST /image (POST / remains image-compatible).
+ * Keep this source in sync with the deployed Worker.
+ * Requires the Workers AI binding named "AI".
+ * Routes: GET /health, POST /chat, POST /image.
  */
-const CHAT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const CHAT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-const DEFAULT_ORIGIN = "https://1mmfazilprofessional-tech.github.io";
+const ALLOWED_ORIGINS = ["https://1mmfazilprofessional-tech.github.io"];
 
-const corsHeaders = (origin, allowed) => ({
-  "Access-Control-Allow-Origin": origin === allowed ? allowed : "null",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-  "Access-Control-Max-Age": "86400",
-  "Vary": "Origin"
-});
-const json = (data, status, headers) => Response.json(data, { status, headers });
-
+function corsHeaders(origin) {
+  const allowed = ALLOWED_ORIGINS.includes(origin);
+  return {
+    "Access-Control-Allow-Origin": allowed ? origin : "null",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  };
+}
+function json(data, status, headers) {
+  return Response.json(data, { status, headers });
+}
 async function rateLimit(request, route, seconds) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = new Request("https://smart-exam-prep-rate-limit.invalid/" + route + "/" + encodeURIComponent(ip));
@@ -24,12 +29,23 @@ async function rateLimit(request, route, seconds) {
   await cache.put(key, new Response("1", { headers: { "Cache-Control": "public, max-age=" + seconds } }));
   return true;
 }
+function extractAnswer(result) {
+  const candidate = result?.choices?.[0]?.message?.content
+    ?? result?.response
+    ?? result?.result?.response
+    ?? result?.output_text
+    ?? "";
+  if (typeof candidate === "string") return candidate.trim();
+  if (Array.isArray(candidate)) {
+    return candidate.map(part => typeof part === "string" ? part : part?.text || "").join("\n").trim();
+  }
+  return "";
+}
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    const allowed = env.ALLOWED_ORIGIN || DEFAULT_ORIGIN;
-    const headers = corsHeaders(origin, allowed);
+    const headers = corsHeaders(origin);
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
@@ -39,16 +55,18 @@ export default {
       return json({
         ok: true,
         service: "Smart Exam Preparation Hub",
+        model: IMAGE_MODEL,
         chatModel: CHAT_MODEL,
-        imageModel: IMAGE_MODEL,
         chatReady: Boolean(env.AI && typeof env.AI.run === "function")
       }, 200, headers);
     }
 
-    if (origin !== allowed) return json({ error: "Origin not allowed. Check ALLOWED_ORIGIN." }, 403, headers);
+    if (!ALLOWED_ORIGINS.includes(origin)) {
+      return json({ error: "Origin not allowed." }, 403, headers);
+    }
     if (request.method !== "POST") return json({ error: "Use POST for AI requests." }, 405, headers);
     if (!env.AI || typeof env.AI.run !== "function") {
-      return json({ error: 'Workers AI binding "AI" is missing. Add it in Worker Settings > Bindings.' }, 503, headers);
+      return json({ error: 'Workers AI binding "AI" is missing.' }, 503, headers);
     }
 
     const contentLength = Number(request.headers.get("Content-Length") || 0);
@@ -58,39 +76,44 @@ export default {
       const body = await request.json();
 
       if (path === "/chat") {
-        if (!Array.isArray(body?.messages) || body.messages.length < 1 || body.messages.length > 14) {
-          return json({ error: "Send between 1 and 14 chat messages." }, 400, headers);
+        if (!Array.isArray(body?.messages) || body.messages.length < 1 || body.messages.length > 12) {
+          return json({ error: "Send between 1 and 12 chat messages." }, 400, headers);
         }
-        const messages = body.messages.map(message => {
-          const role = ["system", "user", "assistant"].includes(message?.role) ? message.role : "user";
-          return { role, content: String(message?.content || "").slice(0, 12000) };
-        });
+        const messages = body.messages.map(message => ({
+          role: ["system", "user", "assistant"].includes(message?.role) ? message.role : "user",
+          content: String(message?.content || "").slice(0, 12000)
+        }));
         if (!messages.some(message => message.role === "user" && message.content.trim())) {
           return json({ error: "A user question is required." }, 400, headers);
         }
-        if (!await rateLimit(request, "chat", 2)) {
-          return json({ error: "Please wait a moment before sending another question." }, 429, { ...headers, "Retry-After": "2" });
+        if (!await rateLimit(request, "chat", 3)) {
+          return json({ error: "Please wait a moment before sending another question." }, 429, {
+            ...headers, "Retry-After": "3"
+          });
         }
         const result = await env.AI.run(CHAT_MODEL, {
           messages,
-          max_tokens: 1800,
-          temperature: 0.35
+          max_completion_tokens: 4096,
+          temperature: 0.4,
+          chat_template_kwargs: { enable_thinking: true }
         });
-        const answer = result?.response || result?.choices?.[0]?.message?.content || "";
+        const answer = extractAnswer(result);
         if (!answer) return json({ error: "The AI model returned an empty answer. Please try again." }, 502, headers);
-        return json({ response: String(answer) }, 200, headers);
+        return json({ response: answer }, 200, headers);
       }
 
-      if (path === "/image" || path === "/") {
+      if (path === "/image") {
         const prompt = String(body?.prompt || "").trim();
-        if (!prompt) return json({ error: "A prompt is required." }, 400, headers);
+        if (!prompt) return json({ error: "An image prompt is required." }, 400, headers);
         if (prompt.length > 2048) return json({ error: "Prompt must be 2,048 characters or fewer." }, 400, headers);
         if (!await rateLimit(request, "image", 20)) {
-          return json({ error: "Please wait 20 seconds before generating another image." }, 429, { ...headers, "Retry-After": "20" });
+          return json({ error: "Please wait 20 seconds before generating another image." }, 429, {
+            ...headers, "Retry-After": "20"
+          });
         }
         const result = await env.AI.run(IMAGE_MODEL, { prompt, steps: 4 });
         if (!result?.image || typeof result.image !== "string") {
-          return json({ error: "The image model returned no image. Check Workers AI availability and usage." }, 502, headers);
+          return json({ error: "The image model returned no image." }, 502, headers);
         }
         const binary = atob(result.image);
         const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
@@ -108,8 +131,7 @@ export default {
 
       return json({ error: "Unknown endpoint. Use /chat or /image." }, 404, headers);
     } catch (error) {
-      const message = String(error?.message || error).slice(0, 240);
-      return json({ error: message }, 502, headers);
+      return json({ error: String(error?.message || error).slice(0, 240) }, 502, headers);
     }
   }
 };
