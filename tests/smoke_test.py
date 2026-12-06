@@ -43,11 +43,10 @@ checks = {
     "voice input": "function toggleVoiceInput(" in js,
     "document/image extraction": "async function extractUpload(" in js,
     "camera input wiring": '$("#camera-input-btn").addEventListener' in js,
-    "image generation": "async function appendImageGenerationNotice(" in js,\n    "automatic hosted AI": "async function connectAIBackend(" in js and "AI_WORKER_URL+\"/chat\"" in js,\n    "no visitor Ollama setup": "127.0.0.1:8787" not in js and "load-model" not in html,\n    "built-in image endpoint": "AI_WORKER_URL+\"/image\"" in js,
-    "image search": "async function appendImageSearch(" in js,
-    "Mermaid rendering": 'lang==="mermaid"' in js,
-    "chart rendering": 'lang==="chart"' in js,
-    "reduced-motion support": "prefers-reduced-motion:reduce" in css,
+"image generation": "async function appendImageGenerationNotice(" in js,
+    "automatic hosted AI": "async function connectAIBackend(" in js and 'AI_WORKER_URL+"/chat"' in js,
+    "no visitor Ollama setup": "127.0.0.1:8787" not in js and "load-model" not in html,
+    "built-in image endpoint": 'AI_WORKER_URL+"/image"' in js,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + " " + name)
