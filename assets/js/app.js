@@ -249,7 +249,7 @@ async function sendMessage(q){
  try{
   const recent=history.slice(-6).map(m=>({...m,content:m.content.slice(m.content.includes("--- ATTACHED FILE CONTENT ---")?18000:1500)}));
   const messages=[{role:"system",content:systemBase+" "+promptConfig()+" For complex requests, work methodically and cover requirements without padding. If ambiguous, state reasonable assumptions and proceed."},...recent];
-  const timer=setTimeout(()=>activeController?.abort(),300000);
+  const timer=setTimeout(()=>activeController?.abort(),600000);
   let response;
   try{
    response=await fetch(AI_WORKER_URL+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages}),signal:activeController.signal});
@@ -271,8 +271,8 @@ async function sendMessage(q){
   const assistantMessage={role:"assistant",content:answer,feedback:null};history.push(assistantMessage);addFeedback(body,assistantMessage);persistThread();
  }catch(e){
   console.error(e);
-  if(e?.name==="AbortError")body.innerHTML="<p>The request was stopped or exceeded the 5-minute response limit. Your question is still available; please retry or shorten it.</p>";
-  else body.innerHTML="<p>Generation failed: "+escapeHTML(e.message||String(e))+"</p><p>Your question is still available to resend. The hosted AI service may be temporarily unavailable or its free daily allowance may have been reached.</p>";
+  if(e?.name==="AbortError")body.innerHTML="<p>The request was stopped or exceeded the 10-minute response limit. Your question is still available; please retry or shorten it.</p>";
+  else body.innerHTML="<p>Generation failed: "+escapeHTML(e.message||String(e))+"</p><p>Your question is still available to resend. The hosted AI service may be temporarily unavailable, both configured models may have failed, or the account usage limit may have been reached. The service will show a specific error when available.</p>";
   history.pop();
  }finally{
   busy=false;activeController=null;$("#send-btn").disabled=false;$("#stop-btn").hidden=true;$("#chat-input").focus();
