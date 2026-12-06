@@ -47,6 +47,9 @@ checks = {
     "automatic hosted AI": "async function connectAIBackend(" in js and 'AI_WORKER_URL+"/chat"' in js,
     "no visitor Ollama setup": "127.0.0.1:8787" not in js and "load-model" not in html,
     "built-in image endpoint": 'AI_WORKER_URL+"/image"' in js,
+    "exam-focused visual guidance": "valid Mermaid fenced code block" in js and "do not substitute a text diagram" in js,
+    "flowchart and image requests routed separately": "function classifyVisualRequest(" in js and "explicitGenerate" in js and "explicitSearch" in js,
+    "responsive viewport support": '<meta name="viewport"' in html and "@media(max-width:760px)" in css,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + " " + name)
