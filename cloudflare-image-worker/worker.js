@@ -4,8 +4,8 @@
  * Requires the Workers AI binding named "AI".
  * Routes: GET /health, POST /chat, POST /image.
  */
-const CHAT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const CHAT_FALLBACK_MODEL = "@cf/zai-org/glm-4.7-flash";
+const CHAT_MODEL = "@cf/zai-org/glm-4.7-flash";
+const CHAT_FALLBACK_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const ALLOWED_ORIGINS = ["https://1mmfazilprofessional-tech.github.io"];
 
@@ -108,7 +108,9 @@ export default {
         const options = {
           messages,
           max_completion_tokens: 3072,
-          temperature: 0.4
+          temperature: 0.4,
+          reasoning_effort: "low",
+          chat_template_kwargs: { enable_thinking: false }
         };
         let answer = "";
         let modelUsed = CHAT_MODEL;
