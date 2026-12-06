@@ -30,14 +30,27 @@ async function rateLimit(request, route, seconds) {
   return true;
 }
 function extractAnswer(result) {
-  const candidate = result?.choices?.[0]?.message?.content
-    ?? result?.response
-    ?? result?.result?.response
-    ?? result?.output_text
-    ?? "";
-  if (typeof candidate === "string") return candidate.trim();
-  if (Array.isArray(candidate)) {
-    return candidate.map(part => typeof part === "string" ? part : part?.text || "").join("\n").trim();
+  // Workers AI models can return either the OpenAI chat-completion shape
+  // or the older { response } shape. Prefer the first NON-EMPTY text field.
+  const candidates = [
+    result?.choices?.[0]?.message?.content,
+    result?.choices?.[0]?.text,
+    result?.response,
+    result?.result?.response,
+    result?.output_text,
+    result?.output
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+    if (Array.isArray(candidate)) {
+      const text = candidate.map(part =>
+        typeof part === "string" ? part : typeof part?.text === "string" ? part.text : ""
+      ).join("\n").trim();
+      if (text) return text;
+    }
+    if (candidate && typeof candidate === "object" && typeof candidate.text === "string" && candidate.text.trim()) {
+      return candidate.text.trim();
+    }
   }
   return "";
 }
@@ -95,7 +108,8 @@ export default {
           messages,
           max_completion_tokens: 4096,
           temperature: 0.4,
-          chat_template_kwargs: { enable_thinking: true }
+          // Disable internal reasoning mode for reliable user-facing text and lower latency.
+          chat_template_kwargs: { enable_thinking: false }
         });
         const answer = extractAnswer(result);
         if (!answer) return json({ error: "The AI model returned an empty answer. Please try again." }, 502, headers);
