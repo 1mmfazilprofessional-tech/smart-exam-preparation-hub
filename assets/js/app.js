@@ -248,11 +248,15 @@ async function sendMessage(q){
  const body=addMessage("assistant","",false);
  try{
   const recent=history.slice(-6).map(m=>({...m,content:m.content.slice(m.content.includes("--- ATTACHED FILE CONTENT ---")?18000:1500)}));
-  const messages=[{role:"system",content:systemBase+" "+promptConfig()+" For complex requests, work methodically and cover requirements without padding. If ambiguous, state reasonable assumptions and proceed."},...recent];
+  const systemMessage={role:"system",content:systemBase+" "+promptConfig()+" STRICT RELEVANCE RULES: Answer the exact latest user question only. Do not change the subject, invent a syllabus, add unrelated topics, or append generic content. If the user names a subject, stay within it. If an essential syllabus detail is missing, state the assumption briefly. Study planner requests must return a complete day-by-day timetable; quiz requests must return a complete quiz with answer key and explanations; flashcard requests must return a useful numbered deck; topic-teaching requests must teach the named topic with examples and recap. Do not generate or suggest images unless the user explicitly asks for an image. For diagrams, use Mermaid only when it directly explains the asked topic."};
+  const conversationMessages=recent;
+  const lastUser=[...conversationMessages].reverse().find(m=>m.role==="user");
+  if(!lastUser||lastUser.content.trim()!==q.trim())conversationMessages.push({role:"user",content:q});
+  const messages=[systemMessage,...conversationMessages];
   const timer=setTimeout(()=>activeController?.abort(),600000);
   let response;
   try{
-   response=await fetch(AI_WORKER_URL+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages,question:q}),signal:activeController.signal});
+   response=await fetch(AI_WORKER_URL+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages,question:q,prompt:q}),signal:activeController.signal});
   }finally{clearTimeout(timer);}
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||data.detail||("Hosted AI request failed (HTTP "+response.status+")."));
@@ -263,10 +267,7 @@ async function sendMessage(q){
   const visualRequest=classifyVisualRequest(q);
   if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);
   if(visualRequest?.mode==="generate")await appendImageGenerationNotice(body,visualRequest.query);
-  else if(visualRequest?.mode!=="search"&&shouldGenerateEducationalVisual(q,answer)){
-   const visualPrompt="Create a clear, accurate, exam-friendly educational illustration for this topic: "+q+". Use a professional textbook style, uncluttered layout, readable labels only where useful, and no fabricated facts.";
-   await appendImageGenerationNotice(body,visualPrompt);
-  }
+  
   await renderVisuals(body);
   const assistantMessage={role:"assistant",content:answer,feedback:null};history.push(assistantMessage);addFeedback(body,assistantMessage);persistThread();
  }catch(e){
