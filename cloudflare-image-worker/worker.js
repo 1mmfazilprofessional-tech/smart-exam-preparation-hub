@@ -73,7 +73,7 @@ export default {
       return json({
         ok: true,
         service: "Smart Exam Preparation Hub",
-        build: "2026-12-06-question-routing-v2",
+        build: "2026-12-06-four-tools-response-v3",
         model: IMAGE_MODEL,
         chatModel: CHAT_MODEL,
         chatReady: Boolean(env.AI && typeof env.AI.run === "function")
