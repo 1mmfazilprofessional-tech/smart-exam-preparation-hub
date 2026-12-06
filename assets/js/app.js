@@ -1,38 +1,26 @@
-const MODEL_ID="Llama-3.2-3B-Instruct-q4f16_1-MLC";
+const AI_WORKER_URL="https://smart-exam-prep-image.1mmfazilprofessional.workers.dev";
 const $=s=>document.querySelector(s);
 function readSavedThreads(){try{const value=JSON.parse(localStorage.getItem("smartExamPrepThreads")||"[]");return Array.isArray(value)?value.filter(item=>item&&typeof item.id==="string"&&Array.isArray(item.history)):[];}catch(error){console.warn("Saved chat history could not be read; starting with an empty history.",error);return [];}}
-let engine=null,engineMode=null,loading=false,busy=false,activeController=null,history=[],threads=readSavedThreads(),activeId=null;
+let backendReady=false,loading=false,busy=false,activeController=null,history=[],threads=readSavedThreads(),activeId=null;
 const systemBase="You are an expert exam-preparation tutor and academic assistant. Do not introduce yourself, describe your purpose, announce that you are an AI, or add generic welcome/filler text. Start immediately with the answer. For academic questions, produce a polished, exam-ready response: use a clear bold title, meaningful section headings, short complete sentences, numbered steps for procedures, and concise bullet points for key facts. Highlight important terms using **bold**. Avoid long unbroken paragraphs and avoid mixing unrelated subjects. Match the requested mark allocation exactly: for 2 marks give a concise definition plus two key points; for 5 marks give a brief introduction/definition, five to seven scoring points with short explanations, and a compact conclusion or example where useful; for 10 marks give a fuller structured answer with introduction, logical subsections, detailed points, relevant example/diagram and conclusion. If marks are not stated, infer an appropriate exam length from the question. Include only relevant content and do not pad. For comparison questions, use a clean table. For numerical problems, show formula, substitution, units and final answer. For programming questions, provide correct runnable code, explain the key logic and show expected output; never claim execution unless actually performed. Use a Mermaid diagram when a flow/process/architecture is best represented as a diagram. Add an educational picture or labelled illustration only when it materially helps understanding or the user explicitly requests one; place visuals after the written answer. Never add an unrelated decorative image. Do not invent facts, citations, APIs or test results; state uncertainty. Solve difficult programming, mathematics, engineering, science, reasoning, writing and design tasks at the requested level. For security tasks, use safe defaults and never expose secrets. For charts, use a fenced chart block containing valid JSON with type, labels and datasets. Never claim to have attached, generated or searched for an image unless the interface actually did so.";
 function status(a,b,p){$("#model-status").textContent=a;$("#side-model-status").textContent=a;$("#model-detail").textContent=b||"";$("#side-model-detail").textContent=b||"";if(p!==undefined)$("#model-progress").style.width=Math.max(0,Math.min(100,p))+"%";}
-async function loadModel(){
- if(engine||engineMode==="ollama"||loading)return;
- loading=true;const btn=$("#load-model");btn.disabled=true;btn.textContent="Checking Ollama…";
- status("Checking local Ollama","Verifying both the DevStation bridge and the installed Llama 3.1 8B model.",8);
+async function connectAIBackend(){
+ if(loading)return;
+ loading=true;
+ status("Connecting to AI service","Automatically checking the hosted study assistant. No local setup is required.",18);
  try{
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),5000);
-  let response;try{response=await fetch("http://127.0.0.1:8787/health",{cache:"no-store",signal:controller.signal});}finally{clearTimeout(timer);}
-  const health=await response.json().catch(()=>({}));
-  if(!response.ok||!health.ok)throw new Error(health.detail||"Ollama or llama3.1:8b is unavailable.");
-  engineMode="ollama";status("Local Ollama connected","Verified: llama3.1:8b · Local computer · No cloud API key",100);
-  btn.textContent="Ollama connected";$("#composer-status").textContent="Ollama · Llama 3.1 8B";
- }catch(e){
-  console.error(e);engineMode=null;
-  status("Ollama is not ready",String(e?.message||e).slice(0,180)+" Start Ollama and the DevStation proxy, then retry.",0);
-  btn.textContent="Retry Ollama connection";$("#composer-status").textContent="Ollama connection required";
- }finally{loading=false;btn.disabled=false;}
-}
-async function loadBrowserModel(){
- if(engine||loading||busy)return;
- if(!navigator.gpu){status("WebGPU unavailable","Use the local Ollama connection in Chrome or Edge.",0);return;}
- loading=true;const btn=$("#load-browser-model");btn.disabled=true;btn.textContent="Loading browser AI…";
- status("Loading optional browser model","This uses additional system memory and GPU resources.",5);
- try{
-  const lib=await import("https://esm.run/@mlc-ai/web-llm");
-  engine=await lib.CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{const pct=Math.round((p.progress||0)*100);status(p.text||"Loading browser model…",pct+"% · Browser fallback",pct);}});
-  engineMode="webllm";status("Browser AI ready","Llama 3.2 3B · Browser mode · Ollama is not being used",100);
-  btn.textContent="Browser AI ready";$("#composer-status").textContent="Browser model · 3B";
- }catch(e){console.error(e);status("Browser model failed",String(e?.message||e),0);btn.textContent="Retry browser model";}
- finally{loading=false;btn.disabled=false;}
+  const response=await fetch(AI_WORKER_URL+"/health",{cache:"no-store",headers:{Accept:"application/json"}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok||data.chatReady===false)throw new Error(data.error||"Hosted AI service is not ready.");
+  backendReady=true;
+  status("AI service ready","Cloudflare Workers AI · Automatically connected · Works on mobile and desktop",100);
+  $("#composer-status").textContent="Cloud AI · Automatically connected";
+ }catch(error){
+  backendReady=false;
+  status("AI service temporarily unavailable",String(error?.message||error).slice(0,150)+" Please try again shortly.",0);
+  $("#composer-status").textContent="Cloud AI service unavailable";
+  console.warn("Hosted AI health check failed",error);
+ }finally{loading=false;}
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function inlineMD(s){return s.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,'<img alt="$1" src="$2" loading="lazy">').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/_(.+?)_/g,"<em>$1</em>").replace(/`([^`]+)`/g,"<code>$1</code>");}
@@ -108,39 +96,20 @@ async function appendImageGenerationNotice(body,prompt){
  const section=document.createElement("section");section.className="image-generation-results";
  const heading=document.createElement("h3");heading.textContent="Original AI image generation";
  const note=document.createElement("p");note.className="image-search-note";note.textContent="Prompt: "+String(prompt||"").slice(0,260);
- const endpoint=(localStorage.getItem("smartExamImageWorkerUrl")||"https://smart-exam-prep-image.1mmfazilprofessional.workers.dev").trim();
  const status=document.createElement("p");status.className="image-generation-notice";
  section.append(heading,note,status);body.append(section);
- if(!endpoint){status.textContent="Cloudflare image service is prepared but not connected yet. Open Settings (⚙) and paste your deployed Worker URL in Image Generation Worker URL.";return;}
- let parsed;try{parsed=new URL(endpoint);if(parsed.protocol!=="https:")throw new Error("Use an HTTPS Worker URL.");}catch(e){status.textContent="Invalid Worker URL. Open Settings and enter the full HTTPS address ending in workers.dev.";return;}
  const frame=document.createElement("div");frame.className="generated-image-frame";frame.textContent="Generating your image…";section.append(frame);
  const actions=document.createElement("div");actions.className="generated-image-actions";section.append(actions);
  try{
-  const response=await fetch(parsed.href,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:String(prompt||"").slice(0,1200)}),signal:activeController?.signal});
-  if(!response.ok){const contentType=response.headers.get("content-type")||"";let detail="";if(contentType.includes("application/json")){const data=await response.json().catch(()=>({}));detail=data.error||"";}else detail=(await response.text().catch(()=>"")).slice(0,180);throw new Error("Cloudflare Worker returned HTTP "+response.status+(detail?": "+detail:""));}
-  const blob=await response.blob();if(!blob.type.startsWith("image/"))throw new Error("Worker did not return an image. Check its deployment and AI binding.");
+  const response=await fetch(AI_WORKER_URL+"/image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:String(prompt||"").slice(0,1200)}),signal:activeController?.signal});
+  if(!response.ok){const contentType=response.headers.get("content-type")||"";let detail="";if(contentType.includes("application/json")){const data=await response.json().catch(()=>({}));detail=data.error||"";}else detail=(await response.text().catch(()=> "")).slice(0,180);throw new Error("Image service returned HTTP "+response.status+(detail?": "+detail:""));}
+  const blob=await response.blob();if(!blob.type.startsWith("image/"))throw new Error("Image service returned an invalid image.");
   const objectUrl=URL.createObjectURL(blob),img=document.createElement("img");img.alt="AI-generated image: "+String(prompt||"").slice(0,180);img.src=objectUrl;frame.replaceChildren(img);
   const save=document.createElement("a");save.href=objectUrl;save.download="smart-exam-prep-generated-image.jpg";save.textContent="Save image";actions.append(save);
   status.textContent="Image generated successfully with Cloudflare Workers AI.";
- }catch(error){frame.textContent=error?.name==="AbortError"?"Image generation stopped.":"Could not generate image: "+String(error?.message||error);status.textContent="Check that the Worker is deployed, its AI binding is enabled, and its URL is correct.";console.warn("Cloudflare image generation failed",error);}
+ }catch(error){frame.textContent=error?.name==="AbortError"?"Image generation stopped.":"Could not generate image: "+String(error?.message||error);status.textContent="The hosted image service may be busy or its daily free allowance may be exhausted.";console.warn("Cloudflare image generation failed",error);}
 }
 
-
-async function testImageWorker(){
- const input=$("#image-worker-url"),label=$("#image-worker-status"),button=$("#test-image-worker");
- const endpoint=(input?.value||"").trim();
- if(!endpoint){label.textContent="Paste your deployed Worker URL first.";return;}
- let url;try{url=new URL(endpoint);if(url.protocol!=="https:")throw new Error("HTTPS is required.");}catch(error){label.textContent="Enter a valid HTTPS Worker URL.";return;}
- localStorage.setItem("smartExamImageWorkerUrl",url.origin);
- button.disabled=true;button.textContent="Testing…";label.textContent="Checking Worker health…";
- try{
-  const response=await fetch(url.origin+"/health",{method:"GET",cache:"no-store"});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.ok)throw new Error(data.error||("HTTP "+response.status));
-  label.textContent="Connected · "+(data.model||"Worker is responding");
- }catch(error){label.textContent="Connection failed · "+String(error?.message||error).slice(0,120);}
- finally{button.disabled=false;button.textContent="Test image service";}
-}
 
 let speechRecognition=null,voiceListening=false,pendingVoiceSubmit=false;
 function setVoiceStatus(message){
@@ -277,37 +246,41 @@ async function extractPendingFiles(){
 
 async function sendMessage(q){
  if(busy)return;
- if(!engine&&engineMode!=="ollama"){addMessage("assistant","Connect to local Ollama first, or deliberately choose the optional browser model.");return;}
  if(q.length>30000){addMessage("assistant","This message and its attachments are too large. Please shorten the question or attach fewer pages.");return;}
  busy=true;activeController=new AbortController();$("#send-btn").disabled=true;$("#stop-btn").hidden=false;
  history.push({role:"user",content:q});addMessage("user",q);$("#welcome").style.display="none";
  const body=addMessage("assistant","",false);
  try{
-  const recent=history.slice(-6).map(m=>({...m,content:m.content.slice(m.content.includes("--- ATTACHED FILE CONTENT ---")?18000:1500)}));let answer="";
-  if(engineMode==="ollama"){
-   const prompt=[systemBase,promptConfig(),"For complex requests, work methodically and cover requirements without padding. If the request is ambiguous, state reasonable assumptions and proceed.",...recent.map(m=>(m.role==="user"?"Student: ":"Assistant: ")+m.content)].join("\n\n");
-   const timer=setTimeout(()=>activeController?.abort(),660000);
-   try{
-    const res=await fetch("http://127.0.0.1:8787/api/ollama",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"llama3.1:8b",prompt}),signal:activeController.signal});
-    if(!res.ok){const err=await res.json().catch(()=>({}));throw new Error(err.detail||err.error||("Local Ollama request failed (HTTP "+res.status+")."));}
-    const data=await res.json();answer=data.response||data.message?.content||"";
-   }finally{clearTimeout(timer);}
-  }else{
-   const messages=[{role:"system",content:systemBase+" "+promptConfig()},...recent];
-   const stream=await engine.chat.completions.create({messages,temperature:.35,max_tokens:1800,stream:true});
-   for await(const chunk of stream){if(activeController.signal.aborted)break;answer+=chunk.choices?.[0]?.delta?.content||"";body.innerHTML=markdown(answer)+"<span class='typing'> ▍</span>";$("#conversation").scrollTop=$("#conversation").scrollHeight;}
-  }
+  const recent=history.slice(-6).map(m=>({...m,content:m.content.slice(m.content.includes("--- ATTACHED FILE CONTENT ---")?18000:1500)}));
+  const messages=[{role:"system",content:systemBase+" "+promptConfig()+" For complex requests, work methodically and cover requirements without padding. If ambiguous, state reasonable assumptions and proceed."},...recent];
+  const timer=setTimeout(()=>activeController?.abort(),180000);
+  let response;
+  try{
+   response=await fetch(AI_WORKER_URL+"/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages}),signal:activeController.signal});
+  }finally{clearTimeout(timer);}
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||data.detail||("Hosted AI request failed (HTTP "+response.status+")."));
+  let answer=String(data.response||data.result?.response||"");
   if(activeController.signal.aborted)throw new DOMException("Generation stopped.","AbortError");
   if(!answer.trim())answer="I couldn't produce an answer. Please try again.";
-  body.innerHTML=markdown(answer);const visualRequest=classifyVisualRequest(q);if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);if(visualRequest?.mode==="generate"){await appendImageGenerationNotice(body,visualRequest.query);}else if(visualRequest?.mode!=="search"&&shouldGenerateEducationalVisual(q,answer)){const visualPrompt="Create a clear, accurate, exam-friendly educational illustration for this topic: "+q+". Use a professional textbook style, uncluttered layout, readable labels only where useful, and no fabricated facts.";await appendImageGenerationNotice(body,visualPrompt);}await renderVisuals(body);const assistantMessage={role:"assistant",content:answer,feedback:null};history.push(assistantMessage);addFeedback(body,assistantMessage);persistThread();
+  body.innerHTML=markdown(answer);
+  const visualRequest=classifyVisualRequest(q);
+  if(visualRequest?.mode==="search")await appendImageSearch(body,visualRequest.query);
+  if(visualRequest?.mode==="generate")await appendImageGenerationNotice(body,visualRequest.query);
+  else if(visualRequest?.mode!=="search"&&shouldGenerateEducationalVisual(q,answer)){
+   const visualPrompt="Create a clear, accurate, exam-friendly educational illustration for this topic: "+q+". Use a professional textbook style, uncluttered layout, readable labels only where useful, and no fabricated facts.";
+   await appendImageGenerationNotice(body,visualPrompt);
+  }
+  await renderVisuals(body);
+  const assistantMessage={role:"assistant",content:answer,feedback:null};history.push(assistantMessage);addFeedback(body,assistantMessage);persistThread();
  }catch(e){
   console.error(e);
-  if(e?.name==="AbortError"){body.innerHTML="<p>Generation stopped. You can send a shorter or more focused prompt.</p>";}
-  else{body.innerHTML="<p>Generation failed: "+escapeHTML(e.message||String(e))+"</p><p>Your question has been kept out of saved history. Check the local AI connection and try again.</p>";}
+  if(e?.name==="AbortError")body.innerHTML="<p>Generation stopped. You can send a shorter or more focused prompt.</p>";
+  else body.innerHTML="<p>Generation failed: "+escapeHTML(e.message||String(e))+"</p><p>Your question is still available to resend. The hosted AI service may be temporarily unavailable or its free daily allowance may have been reached.</p>";
   history.pop();
  }finally{
   busy=false;activeController=null;$("#send-btn").disabled=false;$("#stop-btn").hidden=true;$("#chat-input").focus();
  }
 }
-$("#clear-history").addEventListener("click",clearAllHistory);$("#voice-input-btn").addEventListener("click",toggleVoiceInput);$("#test-image-worker").addEventListener("click",testImageWorker);$("#load-model").addEventListener("click",loadModel);$("#load-browser-model").addEventListener("click",loadBrowserModel);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",async e=>{e.preventDefault();if(voiceListening){pendingVoiceSubmit=true;speechRecognition?.stop();return;}const input=$("#chat-input");let q=input.value.trim();if(!q&&!pendingFiles.length)return;if(q.length>30000){addMessage("assistant","Please keep your question and extracted attachments under 30,000 characters.");return;}if(!engine&&engineMode!=="ollama"){addMessage("assistant","Connect to local Ollama or load the optional browser model first. Your typed question and attachments are still here.");return;}const submit=$("#send-btn");submit.disabled=true;try{if(pendingFiles.length){q=(q||"Please analyze the attached study material and help me understand it.")+await extractPendingFiles();}if(q.length>30000){addMessage("assistant","The combined question and attachments exceed the 30,000-character limit. Please attach fewer pages or files.");return;}input.value="";input.style.height="auto";$("#attachment-status").textContent="";sendMessage(q);}catch(error){$("#attachment-status").textContent="Could not read attachment: "+String(error.message||error).slice(0,140);submit.disabled=false;}});$("#attach-file-btn").addEventListener("click",()=>$("#file-input").click());$("#camera-input-btn").addEventListener("click",()=>$("#camera-input").click());$("#file-input").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});$("#camera-input").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
-const imageWorkerInput=document.querySelector("#image-worker-url");if(imageWorkerInput){imageWorkerInput.value=localStorage.getItem("smartExamImageWorkerUrl")||"";imageWorkerInput.addEventListener("change",()=>localStorage.setItem("smartExamImageWorkerUrl",imageWorkerInput.value.trim()));}
+$("#clear-history").addEventListener("click",clearAllHistory);$("#voice-input-btn").addEventListener("click",toggleVoiceInput);$("#stop-btn").addEventListener("click",()=>activeController?.abort());$("#chat-form").addEventListener("submit",async e=>{e.preventDefault();if(voiceListening){pendingVoiceSubmit=true;speechRecognition?.stop();return;}const input=$("#chat-input");let q=input.value.trim();if(!q&&!pendingFiles.length)return;if(q.length>30000){addMessage("assistant","Please keep your question and extracted attachments under 30,000 characters.");return;}const submit=$("#send-btn");submit.disabled=true;try{if(pendingFiles.length){q=(q||"Please analyze the attached study material and help me understand it.")+await extractPendingFiles();}if(q.length>30000){addMessage("assistant","The combined question and attachments exceed the 30,000-character limit. Please attach fewer pages or files.");return;}input.value="";input.style.height="auto";$("#attachment-status").textContent="";sendMessage(q);}catch(error){$("#attachment-status").textContent="Could not read attachment: "+String(error.message||error).slice(0,140);submit.disabled=false;}});$("#attach-file-btn").addEventListener("click",()=>$("#file-input").click());$("#camera-input-btn").addEventListener("click",()=>$("#camera-input").click());$("#file-input").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});$("#camera-input").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});$("#chat-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chat-form").requestSubmit();}});$("#chat-input").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,160)+"px";});$("#new-chat").onclick=newChat;$("#clear-chat").onclick=newChat;$("#settings-toggle").onclick=()=>{$("#settings-panel").hidden=!$("#settings-panel").hidden;};$("#mobile-menu").onclick=()=>document.body.classList.toggle("menu-open");document.querySelectorAll(".suggestion").forEach(b=>b.onclick=()=>{$("#chat-input").value=b.textContent;$("#chat-form").requestSubmit();});document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click",()=>{$("#chat-input").value=b.dataset.prompt;$("#chat-form").requestSubmit();}));renderThreadList();
+connectAIBackend();
