@@ -38,6 +38,13 @@ if missing:
 if parser.errors:
     print("HTML parser errors:", parser.errors)
 checks = {
+    "study planner button prompt and click wiring": 'class="study-action" data-prompt="Create a complete, usable 7-day study planner' in html and 'document.querySelectorAll(".study-action").forEach' in js,
+    "practice quiz button prompt": 'Create a complete 10-question multiple-choice practice quiz' in html,
+    "flashcards button prompt": 'Create a complete set of 15 exam-focused flashcards' in html,
+    "understand topic button prompt": 'Teach the exact topic from our conversation' in html,
+    "all four study actions submit through chat": 'document.querySelectorAll(".study-action").forEach(b=>b.addEventListener("click"' in js,
+    "latest frontend cache version": 'assets/js/app.js?v=20261206-3' in html,
+    "nested Workers AI response extraction": "result?.result?.choices?.[0]?.message?.content" in worker,
     "per-chat deletion": "function deleteThread(" in js,
     "clear-all confirmation": "function clearAllHistory(" in js and "Delete ALL saved conversations?" in js,
     "answer feedback": "function addFeedback(" in js,
